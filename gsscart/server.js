@@ -79,18 +79,20 @@ app.use(require('./routes/auth'));
 app.use(require('./routes/account'));
 app.use(require('./routes/cart'));
 app.use(require('./routes/admin'));
+app.use(require('./routes/api')); // mobile app JSON API
 
 app.use((req, res) => {
+  if (req.path.startsWith('/api/')) return res.status(404).json({ error: 'Not found' });
   res.status(404).render('error', { title: 'Not found', status: 404, message: 'Page not found.' });
 });
 
-// Generic error page: no stack traces to the browser.
+// Generic error page: no stack traces to the browser or the app.
 app.use((err, req, res, next) => { // eslint-disable-line no-unused-vars
-  console.error('[gsscart]', err);
   const status = err.status || err.statusCode || 500;
-  res.status(status).render('error', {
-    title: 'Error', status, message: status === 500 ? 'Something went wrong.' : err.message,
-  });
+  if (status >= 500) console.error('[gsscart]', err);
+  const message = status >= 500 ? 'Something went wrong.' : err.expose ? err.message : 'Bad request.';
+  if (req.path.startsWith('/api')) return res.status(status).json({ error: message });
+  res.status(status).render('error', { title: 'Error', status, message });
 });
 
 if (useTls) {

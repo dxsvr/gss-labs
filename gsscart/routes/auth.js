@@ -1,17 +1,29 @@
 // routes/auth.js - customer login and registration.
 // Pages:  GET /login, GET /register
 // API:    POST /api/login, POST /api/register, POST /api/logout
-// The API routes accept HTML form posts (redirect) or JSON (JSON response).
+// The API routes accept HTML form posts (cookie session + redirect) or JSON
+// (mobile app: the response includes a bearer token).
 const express = require('express');
 const { db, hashPassword } = require('../db');
+const { issueToken, revokeToken, bearerToken } = require('../lib/tokens');
 const { flash, safeNext, wantsJson } = require('../lib/middleware');
 
 const router = express.Router();
 
-// role cookie read by /admin (see routes/admin.js). Deliberately not httpOnly
-// and not signed.
-function setRoleCookie(req, res, role) {
-  res.cookie('role', role, { sameSite: 'lax', secure: req.secure, path: '/' });
+// Sign the user in: website session + role cookie, and a token for API clients.
+function signIn(req, res, user) {
+  req.session.userId = user.id;
+  // role cookie read by adminClaimed() (lib/middleware.js). Deliberately not
+  // httpOnly and not signed.
+  res.cookie('role', user.role, { sameSite: 'lax', secure: req.secure, path: '/' });
+  if (!wantsJson(req)) return null;
+  const { token, expiresAt } = issueToken(user.id);
+  return {
+    token,
+    token_type: 'Bearer',
+    expires_at: expiresAt,
+    user: { id: user.id, email: user.email, first_name: user.first_name, last_name: user.last_name, role: user.role },
+  };
 }
 
 router.get('/login', (req, res) => {
@@ -31,11 +43,11 @@ router.post('/api/login', (req, res) => {
 
   // VULNERABILITY (SQL Injection - login bypass): the email is concatenated
   // into the query. Try email:  ' OR 1=1 --   (any password) -> logs in as the
-  // first user, the admin.
+  // first user, the admin. Works from the website and the mobile app.
   // Patch: db.prepare('SELECT ... FROM users WHERE email = ?').get(email),
   //        then verify the password hash in code with a timing-safe compare.
   const sql =
-    "SELECT id, email, role FROM users WHERE email = '" + email +
+    "SELECT id, email, first_name, last_name, role FROM users WHERE email = '" + email +
     "' AND password_hash = '" + hashPassword(password) + "'";
 
   let user;
@@ -51,9 +63,8 @@ router.post('/api/login', (req, res) => {
     return res.redirect('/login' + (next !== '/' ? '?next=' + encodeURIComponent(next) : ''));
   }
 
-  req.session.userId = user.id;
-  setRoleCookie(req, res, user.role);
-  if (wantsJson(req)) return res.json({ id: user.id, email: user.email, role: user.role });
+  const apiResponse = signIn(req, res, user);
+  if (apiResponse) return res.json(apiResponse);
   res.redirect(next === '/' ? '/profile' : next);
 });
 
@@ -88,16 +99,15 @@ router.post('/api/register', (req, res) => {
     .run(values.email, hashPassword(password), values.first_name, values.last_name,
       values.phone, values.address);
 
-  req.session.userId = Number(result.lastInsertRowid);
-  setRoleCookie(req, res, 'customer');
-  if (wantsJson(req)) {
-    return res.status(201).json({ id: req.session.userId, email: values.email, role: 'customer' });
-  }
+  const user = { id: Number(result.lastInsertRowid), ...values, role: 'customer' };
+  const apiResponse = signIn(req, res, user);
+  if (apiResponse) return res.status(201).json(apiResponse);
   flash(req, 'success', 'Welcome to GSSCart!');
   res.redirect('/profile');
 });
 
 router.post('/api/logout', (req, res) => {
+  revokeToken(bearerToken(req));
   req.session = null;
   res.clearCookie('role', { path: '/' });
   if (wantsJson(req)) return res.json({ ok: true });

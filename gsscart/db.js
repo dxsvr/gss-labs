@@ -1,8 +1,9 @@
 // db.js - SQLite database (Node's built-in node:sqlite) with auto-seeding.
 //
-// By default the database file is deleted and re-seeded on every start
-// (RESET_ON_START=true), so anything planted by lab users (stored XSS,
-// fake orders, extra accounts) disappears when the container restarts.
+// By default the database is re-seeded on every start, so anything planted by
+// lab users (stored XSS, fake orders, extra accounts) disappears on restart.
+// Docker uses DB_PATH=:memory: (RAM only). Locally it is a file under data/
+// that is deleted on start unless RESET_ON_START=false.
 
 const { DatabaseSync } = require('node:sqlite');
 const crypto = require('node:crypto');
@@ -62,6 +63,15 @@ CREATE TABLE IF NOT EXISTS promo_codes (
   code  TEXT PRIMARY KEY,
   kind  TEXT NOT NULL CHECK (kind IN ('percent', 'fixed')),
   value REAL NOT NULL
+);
+CREATE TABLE IF NOT EXISTS cart_promos (
+  user_id INTEGER PRIMARY KEY REFERENCES users(id),
+  code    TEXT NOT NULL REFERENCES promo_codes(code)
+);
+CREATE TABLE IF NOT EXISTS api_tokens (
+  token_hash TEXT PRIMARY KEY,
+  user_id    INTEGER NOT NULL REFERENCES users(id),
+  expires_at TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS orders (
   id               INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -159,9 +169,14 @@ function seed(db, adminPassword, customerPassword) {
 }
 
 function openDatabase() {
-  fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
-  if (RESET_ON_START) {
-    for (const suffix of ['', '-wal', '-shm']) fs.rmSync(DB_PATH + suffix, { force: true });
+  // DB_PATH=:memory: keeps the whole database in RAM (used in Docker): no disk
+  // writes at all, and it is naturally fresh on every start.
+  const inMemory = DB_PATH === ':memory:';
+  if (!inMemory) {
+    fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
+    if (RESET_ON_START) {
+      for (const suffix of ['', '-wal', '-shm', '-journal']) fs.rmSync(DB_PATH + suffix, { force: true });
+    }
   }
   const db = new DatabaseSync(DB_PATH);
   db.exec('PRAGMA foreign_keys = ON;');

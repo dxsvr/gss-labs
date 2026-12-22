@@ -3,3 +3,4 @@ data/
 certs/
 letsencrypt/
 lab-credentials.txt
+gsscart.env

@@ -13,13 +13,13 @@ COPY views ./views
 COPY public ./public
 
 # Listen on all interfaces inside the container; TLS files are mounted at /certs.
-# The database lives in /tmp (a tmpfs in install.sh) and is re-seeded on start.
+# The database is kept in memory (no disk writes) and re-seeded on every start.
 ENV HOST=0.0.0.0 \
     HTTP_PORT=8080 \
     HTTPS_PORT=8443 \
     TLS_CERT=/certs/fullchain.pem \
     TLS_KEY=/certs/privkey.pem \
-    DB_PATH=/tmp/gsscart.db
+    DB_PATH=:memory:
 
 USER node
 EXPOSE 8080 8443

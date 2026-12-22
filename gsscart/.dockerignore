@@ -6,3 +6,4 @@ lab-credentials.txt
 *.sh
 README.md
 .git
+gsscart.env
