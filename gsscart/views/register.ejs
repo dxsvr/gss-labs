@@ -5,7 +5,8 @@
 
 <% if (typeof error !== 'undefined' && error) { %><div class="flash error"><%= error %></div><% } %>
 
-<form method="post" action="/api/register">
+<div class="flash error form-error" hidden></div>
+<form method="post" action="/api/register" data-json>
   <section class="box">
     <h2>Your personal details</h2>
     <div class="row2">

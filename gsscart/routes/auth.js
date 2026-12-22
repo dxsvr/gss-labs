@@ -10,12 +10,17 @@ const { flash, safeNext, wantsJson } = require('../lib/middleware');
 
 const router = express.Router();
 
+// The website's JSON forms (public/forms.js) send X-Client: web. They use the cookie
+// session, so no API token is issued for them.
+const isWebClient = (req) => req.get('x-client') === 'web';
+
 // Sign the user in: website session + role cookie, and a token for API clients.
 function signIn(req, res, user) {
   req.session.userId = user.id;
   // role cookie read by adminClaimed() (lib/middleware.js). Deliberately not
   // httpOnly and not signed.
   res.cookie('role', user.role, { sameSite: 'lax', secure: req.secure, path: '/' });
+  if (isWebClient(req)) return { ok: true }; // the website's own JSON form: cookie only, no token
   if (!wantsJson(req)) return null;
   const { token, expiresAt } = issueToken(user.id);
   return {
@@ -64,8 +69,10 @@ router.post('/api/login', (req, res) => {
   }
 
   const apiResponse = signIn(req, res, user);
+  const target = next === '/' ? '/profile' : next;
+  if (apiResponse && isWebClient(req)) return res.json({ ok: true, redirect: target });
   if (apiResponse) return res.json(apiResponse);
-  res.redirect(next === '/' ? '/profile' : next);
+  res.redirect(target);
 });
 
 router.post('/api/register', (req, res) => {
@@ -101,8 +108,9 @@ router.post('/api/register', (req, res) => {
 
   const user = { id: Number(result.lastInsertRowid), ...values, role: 'customer' };
   const apiResponse = signIn(req, res, user);
-  if (apiResponse) return res.status(201).json(apiResponse);
+  if (apiResponse && !isWebClient(req)) return res.status(201).json(apiResponse);
   flash(req, 'success', 'Welcome to GSSCart!');
+  if (apiResponse) return res.status(201).json({ ok: true, redirect: '/profile' });
   res.redirect('/profile');
 });
 

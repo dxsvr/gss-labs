@@ -13,7 +13,8 @@
   <section class="box">
     <h2>Returning customer</h2>
     <p class="muted">I am a returning customer.</p>
-    <form method="post" action="/api/login">
+    <div class="flash error form-error" hidden></div>
+    <form method="post" action="/api/login" data-json>
       <input type="hidden" name="next" value="<%= next %>">
       <div class="field"><label for="email">E-mail address</label>
         <input id="email" type="text" name="email" value="<%= email %>" autocomplete="username" required></div>
