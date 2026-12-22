@@ -13,6 +13,7 @@ gsscart/
 ├── lib/
 │   ├── middleware.js  # lab gate, current user (session or bearer token), admin check
 │   ├── tokens.js      # bearer tokens for the mobile app
+│   ├── images.js      # product picture URLs for the mobile API
 │   ├── catalog.js     # products, categories, reviews (search SQLi lives here)
 │   └── orders.js      # cart, promo, checkout (price manipulation), profiles, orders
 ├── routes/
@@ -84,6 +85,8 @@ curl -s -H "$H" -H "Authorization: Bearer <token>" https://<host>/api/cart
 | `POST /api/admin/products` | admin* | `{name, description, price, category_id}` | product (201) |
 
 \*"admin" is decided by the `X-User-Role` header. That is the broken access control exercise: see the table below. The login response includes `user.role` so the app can send it back.
+
+**Product pictures:** every product in the API (list, detail, cart items, order items) has an `image_url`. The pictures are Picsum placeholder photos hosted on the internet, not on this server, so the app loads them directly (for example with Coil or Glide). The URLs are set in `lib/images.js`. Replace an entry with a link to a real photo to change a product's picture. Products added in the admin panel get a stable photo from their id.
 
 Errors are JSON, `{"error": "…"}`, with a matching status: 400, 401 (missing lab key or token), 403, or 404.
 

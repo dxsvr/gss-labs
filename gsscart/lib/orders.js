@@ -1,6 +1,7 @@
 // lib/orders.js - cart, promo codes, checkout, profiles and orders.
 // Shared by the website and the mobile API.
 const { db } = require('../db');
+const { withImage } = require('./images');
 
 const money = (n) => Math.round(Number(n) * 100) / 100;
 
@@ -12,7 +13,8 @@ function cartItems(userId) {
        JOIN categories cat ON cat.id = p.category_id
        WHERE c.user_id = ? ORDER BY p.name`
     )
-    .all(userId);
+    .all(userId)
+    .map((i) => withImage(i, 'product_id'));
 }
 
 function discountFor(promo, subtotal) {
@@ -157,7 +159,8 @@ function getOrder(id) {
        FROM order_items oi LEFT JOIN products p ON p.id = oi.product_id
        LEFT JOIN categories cat ON cat.id = p.category_id WHERE oi.order_id = ?`
     )
-    .all(id);
+    .all(id)
+    .map((i) => withImage(i, 'product_id'));
   return order;
 }
 

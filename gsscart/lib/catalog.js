@@ -2,6 +2,7 @@
 // Shared by the website (routes/shop.js) and the mobile API (routes/api.js),
 // so each vulnerability lives in exactly one place.
 const { db } = require('../db');
+const { withImage } = require('./images');
 
 function listCategories() {
   return db.prepare('SELECT id, name FROM categories ORDER BY name').all();
@@ -27,7 +28,7 @@ function searchProducts(q, categoryId) {
   sql += ' ORDER BY p.id';
 
   try {
-    return { products: db.prepare(sql).all(...params), error: null };
+    return { products: db.prepare(sql).all(...params).map((r) => withImage(r)), error: null };
   } catch (err) {
     // Showing the database error makes the injection easier to learn from.
     return { products: [], error: err.message };
@@ -35,12 +36,13 @@ function searchProducts(q, categoryId) {
 }
 
 function getProduct(id) {
-  return db
+  const product = db
     .prepare(
       `SELECT p.id, p.name, p.description, p.price, p.stock, p.category_id, c.name AS category
        FROM products p JOIN categories c ON c.id = p.category_id WHERE p.id = ?`
     )
     .get(id);
+  return withImage(product);
 }
 
 function getReviews(productId) {
