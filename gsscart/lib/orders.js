@@ -37,7 +37,13 @@ function cartSummary(userId) {
   const subtotal = money(items.reduce((sum, i) => sum + i.price * i.quantity, 0));
   const promo = getPromo(userId);
   const discount = discountFor(promo, subtotal);
-  return { items, subtotal, promo, discount, total: money(subtotal - discount) };
+  // Same defaults the website pre-fills in the checkout form.
+  const me = db.prepare('SELECT first_name, last_name, address FROM users WHERE id = ?').get(userId);
+  return {
+    items, subtotal, promo, discount, total: money(subtotal - discount),
+    shipping_name: me ? `${me.first_name} ${me.last_name}` : '',
+    shipping_address: me && me.address ? me.address : '',
+  };
 }
 
 // Returns the product name, or null if the product does not exist.
@@ -55,6 +61,24 @@ function addToCart(userId, productId, quantity) {
 function removeFromCart(userId, productId) {
   db.prepare('DELETE FROM cart_items WHERE user_id = ? AND product_id = ?')
     .run(userId, Number.parseInt(productId, 10));
+}
+
+// Sets an exact quantity (0 removes the item). Returns false if the item is not in the cart
+// or the quantity is not a number.
+function setCartQuantity(userId, productId, quantity) {
+  const qty = Number.parseInt(quantity, 10);
+  if (!Number.isFinite(qty) || qty < 0) return false;
+  if (qty === 0) {
+    removeFromCart(userId, productId);
+    return true;
+  }
+  const result = db.prepare('UPDATE cart_items SET quantity = ? WHERE user_id = ? AND product_id = ?')
+    .run(Math.min(99, qty), userId, Number.parseInt(productId, 10));
+  return result.changes > 0;
+}
+
+function clearPromo(userId) {
+  db.prepare('DELETE FROM cart_promos WHERE user_id = ?').run(userId);
 }
 
 // Returns the promo code applied, or null if the code is not valid.
@@ -171,6 +195,6 @@ function listUsers() {
 }
 
 module.exports = {
-  cartSummary, addToCart, removeFromCart, applyPromo, placeOrder,
+  cartSummary, addToCart, removeFromCart, setCartQuantity, clearPromo, applyPromo, placeOrder,
   getProfile, listOrders, getOrder, listUsers,
 };

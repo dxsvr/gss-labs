@@ -1,6 +1,6 @@
 // routes/cart.js - shopping cart, promo codes and checkout.
 // Page:  GET /cart
-// API:   POST /api/cart/add, POST /api/cart/remove, POST /api/cart/promo, POST /api/checkout
+// API:   POST /api/cart/add|remove|update, POST /api/cart/promo, POST /api/cart/promo/remove, POST /api/checkout
 // These accept HTML form posts (redirect) or JSON (mobile app, JSON response).
 // The checkout price manipulation lives in lib/orders.js (placeOrder).
 const express = require('express');
@@ -36,6 +36,28 @@ router.post('/api/cart/add', (req, res) => {
 
 router.post('/api/cart/remove', (req, res) => {
   orders.removeFromCart(res.locals.user.id, req.body.product_id);
+  if (wantsJson(req)) return res.json(orders.cartSummary(res.locals.user.id));
+  res.redirect('/cart');
+});
+
+router.post('/api/cart/update', (req, res) => {
+  const qty = Number.parseInt(req.body.quantity, 10);
+  if (!Number.isFinite(qty) || qty < 0) {
+    if (wantsJson(req)) return res.status(400).json({ error: 'Quantity must be a number, 0 or more.' });
+    flash(req, 'error', 'Quantity must be a number, 0 or more.');
+    return res.redirect('/cart');
+  }
+  const ok = orders.setCartQuantity(res.locals.user.id, req.body.product_id, req.body.quantity);
+  if (wantsJson(req)) {
+    if (!ok) return res.status(404).json({ error: 'That item is not in your cart.' });
+    return res.json(orders.cartSummary(res.locals.user.id));
+  }
+  if (!ok) flash(req, 'error', 'That item is not in your cart.');
+  res.redirect('/cart');
+});
+
+router.post('/api/cart/promo/remove', (req, res) => {
+  orders.clearPromo(res.locals.user.id);
   if (wantsJson(req)) return res.json(orders.cartSummary(res.locals.user.id));
   res.redirect('/cart');
 });

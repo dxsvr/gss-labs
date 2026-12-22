@@ -28,7 +28,11 @@ function searchProducts(q, categoryId) {
   sql += ' ORDER BY p.id';
 
   try {
-    return { products: db.prepare(sql).all(...params).map((r) => withImage(r)), error: null };
+    const ratings = ratingSummary();
+    return {
+      products: db.prepare(sql).all(...params).map((r) => withRating(withImage(r), ratings)),
+      error: null,
+    };
   } catch (err) {
     // Showing the database error makes the injection easier to learn from.
     return { products: [], error: err.message };
@@ -42,7 +46,7 @@ function getProduct(id) {
        FROM products p JOIN categories c ON c.id = p.category_id WHERE p.id = ?`
     )
     .get(id);
-  return withImage(product);
+  return product ? withRating(withImage(product), ratingSummary()) : product;
 }
 
 function getReviews(productId) {
@@ -92,6 +96,16 @@ function ratingSummary() {
     out[r.product_id] = { avg: r.avg, count: r.count };
   }
   return out;
+}
+
+// Adds the average star rating and review count the website shows on each product.
+function withRating(product, ratings) {
+  const r = ratings[product.id];
+  return {
+    ...product,
+    rating_avg: r ? Math.round(r.avg * 10) / 10 : 0,
+    review_count: r ? r.count : 0,
+  };
 }
 
 module.exports = {

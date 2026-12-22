@@ -22,7 +22,7 @@ router.get('/api', (req, res) => {
       'GET /api/categories', 'GET /api/products?q=&category=', 'GET /api/products/:id',
       'POST /api/products/:id/reviews [login]',
       'GET /api/cart [login]', 'POST /api/cart/add [login]', 'POST /api/cart/remove [login]',
-      'POST /api/cart/promo [login]', 'POST /api/checkout [login]',
+      'POST /api/cart/update [login]', 'POST /api/cart/promo [login]', 'POST /api/cart/promo/remove [login]', 'POST /api/checkout [login]',
       'GET /api/profile?id= [login]', 'GET /api/orders [login]', 'GET /api/orders/:id [login]',
       'GET /api/admin/users [admin]', 'GET /api/admin/products [admin]', 'POST /api/admin/products [admin]',
     ],
@@ -106,7 +106,7 @@ router.get('/api/admin/users', (req, res) => {
 });
 
 router.get('/api/admin/products', (req, res) => {
-  res.json({ products: catalog.searchProducts('', null).products });
+  res.json({ products: catalog.searchProducts('', null).products.reverse() }); // newest first, like the website
 });
 
 router.post('/api/admin/products', (req, res) => {
