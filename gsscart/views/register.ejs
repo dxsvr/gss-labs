@@ -1,0 +1,20 @@
+<%- include('partials/header') %>
+
+<section class="narrow">
+  <h1>Create an account</h1>
+  <% if (typeof error !== 'undefined' && error) { %><div class="flash error"><%= error %></div><% } %>
+  <form method="post" action="/api/register" class="stack">
+    <div class="row">
+      <label>First name <input name="first_name" value="<%= values.first_name || '' %>" required></label>
+      <label>Last name <input name="last_name" value="<%= values.last_name || '' %>" required></label>
+    </div>
+    <label>Email <input type="email" name="email" value="<%= values.email || '' %>" autocomplete="username" required></label>
+    <label>Phone <input name="phone" value="<%= values.phone || '' %>"></label>
+    <label>Address <input name="address" value="<%= values.address || '' %>"></label>
+    <label>Password (8+ characters) <input type="password" name="password" minlength="8" autocomplete="new-password" required></label>
+    <button>Register</button>
+  </form>
+  <p>Already have an account? <a href="/login">Log in</a>.</p>
+</section>
+
+<%- include('partials/footer') %>

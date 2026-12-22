@@ -1,0 +1,55 @@
+<%- include('partials/header') %>
+
+<p><a href="/">&larr; Back to shop</a></p>
+<section class="product">
+  <div class="thumb big"><%= product.name.charAt(0) %></div>
+  <div>
+    <h1><%= product.name %></h1>
+    <p class="muted"><%= product.category %></p>
+    <p><%= product.description %></p>
+    <p class="price">$<%= product.price.toFixed(2) %></p>
+    <% if (user) { %>
+      <form method="post" action="/api/cart/add" class="row">
+        <input type="hidden" name="product_id" value="<%= product.id %>">
+        <input type="number" name="quantity" value="1" min="1" max="99">
+        <button>Add to cart</button>
+      </form>
+    <% } else { %>
+      <p><a href="/login?next=/product/<%= product.id %>">Log in</a> to buy this item.</p>
+    <% } %>
+  </div>
+</section>
+
+<section>
+  <h2>Reviews</h2>
+  <% if (reviews.length === 0) { %><p>No reviews yet.</p><% } %>
+  <% reviews.forEach(function (r) { %>
+    <div class="review">
+      <strong><%= r.first_name %> <%= r.last_name.charAt(0) %>.</strong>
+      <span class="stars"><%= '★'.repeat(r.rating) %><%= '☆'.repeat(5 - r.rating) %></span>
+      <%# VULNERABILITY (Stored XSS): the review body is rendered with the raw
+          (unescaped) output tag, so any HTML/JS a user submitted runs for every
+          visitor. Try posting a review:  <script>alert(document.cookie)</script>
+          Patch: use the escaping output tag (equals sign) for r.body instead. %>
+      <div class="review-body"><%- r.body %></div>
+      <span class="muted small"><%= r.created_at %></span>
+    </div>
+  <% }) %>
+
+  <% if (user) { %>
+    <form method="post" action="/product/<%= product.id %>/reviews" class="stack">
+      <h3>Write a review</h3>
+      <label>Rating
+        <select name="rating">
+          <% for (var s = 5; s >= 1; s--) { %><option value="<%= s %>"><%= s %></option><% } %>
+        </select>
+      </label>
+      <textarea name="body" rows="4" maxlength="2000" required placeholder="What did you think?"></textarea>
+      <button>Post review</button>
+    </form>
+  <% } else { %>
+    <p><a href="/login?next=/product/<%= product.id %>">Log in</a> to write a review.</p>
+  <% } %>
+</section>
+
+<%- include('partials/footer') %>

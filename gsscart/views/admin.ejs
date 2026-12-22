@@ -1,0 +1,57 @@
+<%- include('partials/header') %>
+
+<h1>Admin panel</h1>
+
+<section class="panel">
+  <h2>Add a product</h2>
+  <form method="post" action="/admin/products" class="stack">
+    <label>Name <input name="name" maxlength="200" required></label>
+    <label>Description <textarea name="description" rows="3" maxlength="2000" required></textarea></label>
+    <div class="row">
+      <label>Price <input type="number" name="price" step="0.01" min="0" required></label>
+      <label>Category
+        <select name="category_id">
+          <% categories.forEach(function (c) { %><option value="<%= c.id %>"><%= c.name %></option><% }) %>
+        </select>
+      </label>
+    </div>
+    <button>Add product</button>
+  </form>
+</section>
+
+<section class="panel">
+  <h2>Users (<%= users.length %>)</h2>
+  <table>
+    <thead><tr><th>ID</th><th>Email</th><th>Name</th><th>Role</th><th>Joined</th></tr></thead>
+    <tbody>
+      <% users.forEach(function (u) { %>
+        <tr>
+          <td><a href="/profile?id=<%= u.id %>"><%= u.id %></a></td>
+          <td><%= u.email %></td>
+          <td><%= u.first_name %> <%= u.last_name %></td>
+          <td><%= u.role %></td>
+          <td><%= u.created_at %></td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</section>
+
+<section class="panel">
+  <h2>Products (<%= products.length %>)</h2>
+  <table>
+    <thead><tr><th>ID</th><th>Name</th><th>Category</th><th class="num">Price</th></tr></thead>
+    <tbody>
+      <% products.forEach(function (p) { %>
+        <tr>
+          <td><%= p.id %></td>
+          <td><a href="/product/<%= p.id %>"><%= p.name %></a></td>
+          <td><%= p.category %></td>
+          <td class="num">$<%= p.price.toFixed(2) %></td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</section>
+
+<%- include('partials/footer') %>

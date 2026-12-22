@@ -1,0 +1,32 @@
+<%- include('partials/header') %>
+
+<h1>Order #<%= order.id %></h1>
+<section class="panel">
+  <dl class="details">
+    <dt>Placed</dt><dd><%= order.created_at %></dd>
+    <dt>Status</dt><dd><%= order.status %></dd>
+    <dt>Customer</dt><dd><%= order.first_name %> <%= order.last_name %> (<%= order.email %>)</dd>
+    <dt>Ship to</dt><dd><%= order.shipping_name %>, <%= order.shipping_address %></dd>
+  </dl>
+  <table>
+    <thead><tr><th>Item</th><th class="num">Price</th><th class="num">Qty</th><th class="num">Line total</th></tr></thead>
+    <tbody>
+      <% items.forEach(function (i) { %>
+        <tr>
+          <td><%= i.name %></td>
+          <td class="num">$<%= i.price.toFixed(2) %></td>
+          <td class="num"><%= i.quantity %></td>
+          <td class="num">$<%= (i.price * i.quantity).toFixed(2) %></td>
+        </tr>
+      <% }) %>
+    </tbody>
+    <tfoot>
+      <tr><td colspan="3">Subtotal</td><td class="num">$<%= order.subtotal.toFixed(2) %></td></tr>
+      <tr><td colspan="3">Discount<%= order.promo_code ? ' (' + order.promo_code + ')' : '' %></td><td class="num">-$<%= order.discount.toFixed(2) %></td></tr>
+      <tr class="total"><td colspan="3">Total</td><td class="num">$<%= order.total.toFixed(2) %></td></tr>
+    </tfoot>
+  </table>
+</section>
+<p><a href="/profile">&larr; Back to my account</a></p>
+
+<%- include('partials/footer') %>

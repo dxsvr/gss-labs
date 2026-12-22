@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= title %> | GSSCart</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="lab-banner">Training lab: intentionally vulnerable. Do not enter real personal data.</div>
+<header class="site-header">
+  <a class="brand" href="/">GSSCart</a>
+  <nav>
+    <a href="/">Shop</a>
+    <% if (user) { %>
+      <a href="/cart">Cart</a>
+      <a href="/profile">My account</a>
+      <form class="inline" method="post" action="/api/logout"><button class="link">Log out</button></form>
+    <% } else { %>
+      <a href="/login">Login</a>
+      <a href="/register">Register</a>
+    <% } %>
+    <% if (roleCookie === 'admin') { %><a href="/admin">Admin</a><% } %>
+  </nav>
+</header>
+<main>
+<% if (flash) { %><div class="flash <%= flash.type %>"><%= flash.message %></div><% } %>

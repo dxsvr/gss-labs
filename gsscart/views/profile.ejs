@@ -1,0 +1,36 @@
+<%- include('partials/header') %>
+
+<h1><%= profile.id === user.id ? 'My account' : 'Account #' + profile.id %></h1>
+<section class="panel">
+  <h2>Account details</h2>
+  <dl class="details">
+    <dt>Name</dt><dd><%= profile.first_name %> <%= profile.last_name %></dd>
+    <dt>Email</dt><dd><%= profile.email %></dd>
+    <dt>Phone</dt><dd><%= profile.phone || '-' %></dd>
+    <dt>Address</dt><dd><%= profile.address || '-' %></dd>
+    <dt>Member since</dt><dd><%= profile.created_at %></dd>
+  </dl>
+</section>
+
+<section class="panel">
+  <h2>Order history</h2>
+  <% if (orders.length === 0) { %>
+    <p>No orders yet. <a href="/">Start shopping</a>.</p>
+  <% } else { %>
+    <table>
+      <thead><tr><th>Order</th><th>Date</th><th>Status</th><th class="num">Total</th></tr></thead>
+      <tbody>
+        <% orders.forEach(function (o) { %>
+          <tr>
+            <td><a href="/orders/<%= o.id %>">#<%= o.id %></a></td>
+            <td><%= o.created_at %></td>
+            <td><%= o.status %></td>
+            <td class="num">$<%= o.total.toFixed(2) %></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  <% } %>
+</section>
+
+<%- include('partials/footer') %>
