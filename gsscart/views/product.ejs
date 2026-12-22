@@ -27,6 +27,11 @@
         <div class="qty"><label for="qty">Qty</label><input id="qty" type="number" name="quantity" value="1" min="1" max="99"></div>
         <button>Add to cart</button>
       </form>
+      <form method="post" action="<%= saved ? '/account/wishlist/remove' : '/account/wishlist/add' %>" class="wish-form">
+        <input type="hidden" name="product_id" value="<%= product.id %>">
+        <input type="hidden" name="from" value="product">
+        <button class="btn-light"><%= saved ? '♥ Saved · remove from wishlist' : '♡ Save for later' %></button>
+      </form>
     <% } else { %>
       <a class="btn btn-lg" href="/login?next=/product/<%= product.id %>">Log in to buy</a>
     <% } %>

@@ -2,6 +2,7 @@
 // Queries (and the search SQL injection) are in lib/catalog.js.
 const express = require('express');
 const catalog = require('../lib/catalog');
+const account = require('../lib/account');
 const { requireLogin, flash } = require('../lib/middleware');
 
 const router = express.Router();
@@ -22,7 +23,10 @@ router.get('/', (req, res) => {
 router.get('/product/:id', (req, res, next) => {
   const product = catalog.getProduct(Number.parseInt(req.params.id, 10));
   if (!product) return next();
-  res.render('product', { title: product.name, product, reviews: catalog.getReviews(product.id) });
+  res.render('product', {
+    title: product.name, product, reviews: catalog.getReviews(product.id),
+    saved: res.locals.user ? account.inWishlist(res.locals.user.id, product.id) : false,
+  });
 });
 
 // POST /product/:id/reviews - logged-in users post a review

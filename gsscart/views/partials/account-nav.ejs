@@ -1,0 +1,20 @@
+<%# Account sidebar. Needs: section (which entry is active). %>
+<aside class="sidebar">
+  <div class="block">
+    <h3>My account</h3>
+    <ul>
+      <li><a href="/profile" class="<%= section === 'overview' ? 'active' : '' %>">Account overview</a></li>
+      <li><a href="/account/edit" class="<%= section === 'edit' ? 'active' : '' %>">Edit profile</a></li>
+      <li><a href="/account/password" class="<%= section === 'password' ? 'active' : '' %>">Change password</a></li>
+      <li><a href="/account/addresses" class="<%= section === 'addresses' ? 'active' : '' %>">Address book</a></li>
+      <li><a href="/account/wishlist" class="<%= section === 'wishlist' ? 'active' : '' %>">Wishlist</a></li>
+      <li><a href="/profile#orders">Order history</a></li>
+      <li><a href="/cart">Shopping cart</a></li>
+      <li><form method="post" action="/api/logout"><button class="link" style="padding:9px 14px">Logout</button></form></li>
+    </ul>
+  </div>
+</aside>
+<script>
+  // On phones the menu is a swipeable row: bring the current page into view.
+  (function () { var a = document.querySelector('.sidebar a.active'); if (a && a.scrollIntoView) a.scrollIntoView({ inline: 'center', block: 'nearest' }); })();
+</script>

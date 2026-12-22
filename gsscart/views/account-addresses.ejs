@@ -1,0 +1,52 @@
+<%- include('partials/header') %>
+<ul class="breadcrumb"><li><a href="/">Home</a></li><li><a href="/profile">My account</a></li><li>Address book</li></ul>
+<h1 class="heading1"><span class="maintext">Address book</span><span class="subtext">Where should we send your orders?</span></h1>
+<div class="layout">
+  <%- include('partials/account-nav') %>
+  <div>
+    <% if (addresses.length === 0) { %>
+      <section class="box"><p>You have no saved addresses yet. Add one below and it will be offered at checkout.</p></section>
+    <% } else { %>
+      <div class="address-grid">
+        <% addresses.forEach(function (a) { %>
+          <section class="address-card <%= a.is_default ? 'is-default' : '' %>">
+            <header><strong><%= a.label || 'Address #' + a.id %></strong><% if (a.is_default) { %><span class="status shipped">Default</span><% } %></header>
+            <p><%= a.name %><br><%= a.address %><br><%= [a.city, a.postal_code].filter(Boolean).join(' ') %><% if (a.country) { %><br><%= a.country %><% } %><% if (a.phone) { %><br>Tel: <%= a.phone %><% } %></p>
+            <div class="card-actions">
+              <a class="btn btn-light btn-sm" href="/account/addresses?edit=<%= a.id %>#form">Edit</a>
+              <% if (!a.is_default) { %>
+                <form class="inline" method="post" action="/account/addresses/<%= a.id %>/default"><button class="btn-light btn-sm">Make default</button></form>
+              <% } %>
+              <form class="inline" method="post" action="/account/addresses/<%= a.id %>/delete" onsubmit="return confirm('Remove this address?')"><button class="btn-light danger btn-sm">Remove</button></form>
+            </div>
+          </section>
+        <% }) %>
+      </div>
+    <% } %>
+    <div id="form">
+      <% var a = editing || {}; %>
+      <form method="post" action="<%= editing ? '/account/addresses/' + editing.id : '/account/addresses' %>" class="box form-narrow">
+        <h2><%= editing ? 'Edit address' : 'Add a new address' %></h2>
+        <div class="row2">
+          <div class="field"><label for="al">Label</label><input id="al" name="label" value="<%= a.label || '' %>" placeholder="Home, Work..."></div>
+          <div class="field"><label for="an">Full name</label><input id="an" name="name" value="<%= a.name || '' %>" required autocomplete="name"></div>
+        </div>
+        <div class="field"><label for="as">Street address</label><input id="as" name="address" value="<%= a.address || '' %>" required autocomplete="address-line1"></div>
+        <div class="row2">
+          <div class="field"><label for="ac">City</label><input id="ac" name="city" value="<%= a.city || '' %>" autocomplete="address-level2"></div>
+          <div class="field"><label for="az">Postal code</label><input id="az" name="postal_code" value="<%= a.postal_code || '' %>" autocomplete="postal-code"></div>
+        </div>
+        <div class="row2">
+          <div class="field"><label for="ao">Country</label><input id="ao" name="country" value="<%= a.country || '' %>" autocomplete="country-name"></div>
+          <div class="field"><label for="ap">Telephone</label><input id="ap" name="phone" type="tel" value="<%= a.phone || '' %>" autocomplete="tel"></div>
+        </div>
+        <label class="check"><input type="checkbox" name="is_default" value="true" <%= a.is_default ? 'checked' : '' %>> Use as my default address</label>
+        <div class="form-actions">
+          <% if (editing) { %><a class="btn btn-dark" href="/account/addresses">Cancel</a><% } %>
+          <button><%= editing ? 'Save address' : 'Add address' %></button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+<%- include('partials/footer') %>

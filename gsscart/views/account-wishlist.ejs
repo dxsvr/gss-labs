@@ -1,0 +1,21 @@
+<%- include('partials/header') %>
+<ul class="breadcrumb"><li><a href="/">Home</a></li><li><a href="/profile">My account</a></li><li>Wishlist</li></ul>
+<h1 class="heading1"><span class="maintext">Wishlist</span><span class="subtext">Things you want to come back to</span></h1>
+<div class="layout">
+  <%- include('partials/account-nav') %>
+  <div>
+    <% if (items.length === 0) { %>
+      <section class="box"><p>Your wishlist is empty. Tap <em>Save for later</em> on any product to keep it here. <a href="/">Browse products</a>.</p></section>
+    <% } else { %>
+      <div class="thumbnails">
+        <% items.forEach(function (p) { %>
+          <div class="wish-item">
+            <%- include('partials/product-card', { p: p }) %>
+            <form method="post" action="/account/wishlist/remove"><input type="hidden" name="product_id" value="<%= p.id %>"><button class="btn-light danger">Remove from wishlist</button></form>
+          </div>
+        <% }) %>
+      </div>
+    <% } %>
+  </div>
+</div>
+<%- include('partials/footer') %>

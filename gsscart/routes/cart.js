@@ -16,11 +16,15 @@ router.get('/cart', (req, res) => {
   const summary = orders.cartSummary(res.locals.user.id);
   const me = db.prepare('SELECT first_name, last_name, address FROM users WHERE id = ?')
     .get(res.locals.user.id);
+  const addresses = account.listAddresses(res.locals.user.id);
+  const def = addresses.find((a) => a.is_default);
   res.render('cart', {
     title: 'Shopping cart',
     ...summary,
-    shippingName: `${me.first_name} ${me.last_name}`,
-    shippingAddress: me.address || '',
+    addresses,
+    formatAddress: account.formatAddress,
+    shippingName: def ? def.name : `${me.first_name} ${me.last_name}`,
+    shippingAddress: def ? account.formatAddress(def) : me.address || '',
   });
 });
 

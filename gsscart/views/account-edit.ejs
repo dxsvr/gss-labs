@@ -1,0 +1,20 @@
+<%- include('partials/header') %>
+<ul class="breadcrumb"><li><a href="/">Home</a></li><li><a href="/profile">My account</a></li><li>Edit profile</li></ul>
+<h1 class="heading1"><span class="maintext">Edit profile</span><span class="subtext">Keep your details up to date</span></h1>
+<div class="layout">
+  <%- include('partials/account-nav') %>
+  <div>
+    <form method="post" action="/account/edit" class="box form-narrow">
+      <h2>Your details</h2>
+      <div class="row2">
+        <div class="field"><label for="fn">First name</label><input id="fn" name="first_name" value="<%= me.first_name %>" required autocomplete="given-name"></div>
+        <div class="field"><label for="ln">Last name</label><input id="ln" name="last_name" value="<%= me.last_name %>" required autocomplete="family-name"></div>
+      </div>
+      <div class="field"><label for="em">E-mail</label><input id="em" value="<%= me.email %>" disabled><span class="muted small">Your e-mail is your login and cannot be changed here.</span></div>
+      <div class="field"><label for="ph">Telephone</label><input id="ph" name="phone" type="tel" value="<%= me.phone || '' %>" autocomplete="tel"></div>
+      <div class="field"><label for="ad">Primary address</label><input id="ad" name="address" value="<%= me.address || '' %>" autocomplete="street-address"><span class="muted small">Want more than one? Use the <a href="/account/addresses">address book</a>.</span></div>
+      <div class="form-actions"><a class="btn btn-dark" href="/profile">Cancel</a><button>Save changes</button></div>
+    </form>
+  </div>
+</div>
+<%- include('partials/footer') %>

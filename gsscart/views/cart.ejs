@@ -59,6 +59,17 @@
       <input type="hidden" name="items[<%= n %>][quantity]" value="<%= i.quantity %>">
     <% }) %>
     <input type="hidden" name="discount" value="<%= discount %>">
+    <% if (typeof addresses !== 'undefined' && addresses.length) { %>
+      <div class="field"><label for="addr_pick">Deliver to</label>
+        <select id="addr_pick" onchange="var o=this.selectedOptions[0];if(o.dataset.name){document.getElementById('shipping_name').value=o.dataset.name;document.getElementById('shipping_address').value=o.dataset.addr;}">
+          <% addresses.forEach(function (a) { %>
+            <option data-name="<%= a.name %>" data-addr="<%= formatAddress(a) %>" <%= a.is_default ? 'selected' : '' %>><%= (a.label || a.name) + ': ' + formatAddress(a) %></option>
+          <% }) %>
+          <option value="">Type a different address...</option>
+        </select>
+        <span class="muted small"><a href="/account/addresses">Manage your address book</a></span>
+      </div>
+    <% } %>
     <div class="row2">
       <div class="field"><label for="shipping_name">Ship to (name)</label><input id="shipping_name" name="shipping_name" value="<%= shippingName %>" required></div>
       <div class="field"><label for="shipping_address">Shipping address</label><input id="shipping_address" name="shipping_address" value="<%= shippingAddress %>" required></div>

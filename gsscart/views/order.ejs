@@ -12,6 +12,14 @@
       <dt>Status</dt><dd><span class="status <%= order.status.toLowerCase() %>"><%= order.status %></span></dd>
       <dt>Payment</dt><dd>Mock payment (no charge)</dd>
     </dl>
+    <% if (order.user_id === user.id) { %>
+    <div class="card-actions">
+      <form class="inline" method="post" action="/account/orders/<%= order.id %>/reorder"><button>Order again</button></form>
+      <% if (order.status === 'Pending') { %>
+        <form class="inline" method="post" action="/account/orders/<%= order.id %>/cancel" onsubmit="return confirm('Cancel this order?')"><button class="btn-light danger">Cancel order</button></form>
+      <% } %>
+    </div>
+    <% } %>
   </section>
   <section class="box">
     <h2>Customer</h2>

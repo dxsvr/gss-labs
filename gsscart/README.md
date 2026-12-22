@@ -42,6 +42,8 @@ The website and the mobile API call the same functions in `lib/`. Each flaw ther
 | | `POST /api/checkout` |
 | `GET /profile`, `GET /orders/:id`, `GET /admin` | `POST /admin/products` |
 
+Account area (all need a login, all secured to the signed-in user): `/account/edit`, `/account/password`, `/account/addresses`, `/account/wishlist`, plus *Order again* and *Cancel order* on `/profile` and order pages. The layout works on phones (the account menu becomes a swipeable row, order lists become cards).
+
 API routes send JSON when the request uses `Content-Type: application/json`. HTML form posts get a redirect instead.
 
 ## Mobile app API

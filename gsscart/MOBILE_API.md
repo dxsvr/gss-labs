@@ -64,6 +64,32 @@ Every error is JSON: `{"error": "<message>"}`.
 
 Behaviour every screen should handle: a **401** means the session ended, so go to the sign-in screen; show the `error` text from a **400**; a **404** on an id means it was removed, for example by a server restart.
 
+### Recommended app layout (matches the website's account area)
+
+**Bottom navigation, 4 tabs:** Home, Search, Cart (with a count badge), Account.
+
+**Account tab** is a settings list, like the website's account menu:
+
+| Row | Opens | Data |
+|---|---|---|
+| Profile header (name, e-mail) | Edit profile form | `GET /api/me`, `PUT /api/me` |
+| Orders | Order list, then order detail with *Order again* and (if `Pending`) *Cancel order* | `GET /api/orders`, `POST /api/orders/{id}/reorder`, `POST /api/orders/{id}/cancel` |
+| Addresses | Address cards (default badge), add/edit form, swipe or menu to delete or make default | `/api/addresses` |
+| Wishlist | Product grid with *Remove* | `/api/wishlist` |
+| Change password | Three fields: current, new, confirm (confirm is checked in the app) | `POST /api/me/password` |
+| Log out | Confirm dialog | `POST /api/logout`, then clear the stored token |
+
+**Behaviour that makes it feel finished**
+- **Checkout:** pre-select the default address and let the user switch with a bottom sheet. Send `address_id`. Offer *Add new address* inside that sheet.
+- **Product detail:** a heart button in the top bar. Fill it from `in_wishlist`, flip it immediately, and roll back if the call fails.
+- **Orders:** show a confirm dialog before *Cancel order*. After cancelling or reordering, refresh from the response (both return the updated order or cart) rather than refetching.
+- **Forms:** show the server's `error` text under the form. Mark required fields (`first_name`, `last_name`, address `name`, `address`). Disable the Save button while the request runs. Use 48dp touch targets and the right keyboard (`phone`, `email`, `textPassword`).
+- **Empty states:** a friendly message and a button (no addresses: *Add an address*; empty wishlist: *Browse products*; no orders: *Start shopping*).
+- **Lists:** show image placeholders while `image_url` loads (Coil or Glide), and use `page`/`per_page` for infinite scroll.
+- **Session:** on any 401 clear the token and go to the sign-in screen. A failed password change is a 400, so it does not sign the user out.
+
+The website's account area (`/profile`, `/account/edit`, `/account/password`, `/account/addresses`, `/account/wishlist`) offers the same features, so users get the same options in the browser and in the app.
+
 ## 3. Account
 
 ### POST `/api/register`
