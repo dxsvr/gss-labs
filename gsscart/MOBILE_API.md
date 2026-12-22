@@ -130,7 +130,7 @@ Query parameters, both optional: `q` (search text) and `category` (a category id
       "price": 42,
       "category_id": 4,
       "category": "Books",
-      "image_url": "https://picsum.photos/seed/gss-websec/600/600",
+      "image_url": "https://evincepub.com/wp-content/uploads/2023/03/9789356731110-Fundamentals-Of-Cyber-Security-Front-Cover-Copy.jpg",
       "rating_avg": 4.5,
       "review_count": 2
     }
@@ -149,7 +149,7 @@ Example: `GET /api/products?q=coffee&category=3`. An empty result is `{"query": 
     "id": 6, "name": "Mechanical Keyboard",
     "description": "Hot-swappable switches, RGB backlight, aluminium frame.",
     "price": 129, "stock": 100, "category_id": 2, "category": "Electronics",
-    "image_url": "https://picsum.photos/seed/gss-keyboard/600/600",
+    "image_url": "https://urx.co.in/cdn/shop/files/black-1_02a5590f-56df-435a-b4f0-f793f5785e88.png?v=1790938152",
     "rating_avg": 4, "review_count": 1
   },
   "reviews": [
@@ -160,7 +160,7 @@ Example: `GET /api/products?q=coffee&category=3`. An empty result is `{"query": 
 ```
 **404:** `Product not found`. Reviews are newest first.
 
-`image_url` is a picture hosted on the internet (not on this server). The app loads it directly, for example with Coil or Glide. Every product gets one, but declare the field as nullable in the app anyway, in case an older server version doesn't send it.
+`image_url` is a picture hosted on another website (not on this server); the URLs are set in `lib/images.js`. Products added later (id 13 and up) get a placeholder photo. The app loads it directly, for example with Coil or Glide. Every product gets one, but declare the field as nullable in the app anyway, in case an older server version doesn't send it.
 
 ### POST `/api/products/{id}/reviews` 🔒
 ```json
@@ -175,7 +175,7 @@ The cart lives on the server, per user. Every cart endpoint returns the **cart**
 {
   "items": [
     { "product_id": 6, "quantity": 1, "name": "Mechanical Keyboard", "price": 129,
-      "category": "Electronics", "image_url": "https://picsum.photos/seed/gss-keyboard/600/600" }
+      "category": "Electronics", "image_url": "https://urx.co.in/cdn/shop/files/black-1_02a5590f-56df-435a-b4f0-f793f5785e88.png?v=1790938152" }
   ],
   "subtotal": 129,
   "promo": { "code": "SAVE10", "kind": "percent", "value": 10 },
@@ -255,7 +255,7 @@ Your orders, newest first. **200:**
     "email": "alice@example.com", "first_name": "Alice", "last_name": "Anderson",
     "items": [
       { "product_id": 6, "name": "Mechanical Keyboard", "price": 129, "quantity": 1,
-        "category": "Electronics", "image_url": "https://picsum.photos/seed/gss-keyboard/600/600" }
+        "category": "Electronics", "image_url": "https://urx.co.in/cdn/shop/files/black-1_02a5590f-56df-435a-b4f0-f793f5785e88.png?v=1790938152" }
     ]
   }
 }
