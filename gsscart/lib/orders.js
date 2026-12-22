@@ -7,8 +7,9 @@ const money = (n) => Math.round(Number(n) * 100) / 100;
 function cartItems(userId) {
   return db
     .prepare(
-      `SELECT c.product_id, c.quantity, p.name, p.price
+      `SELECT c.product_id, c.quantity, p.name, p.price, cat.name AS category
        FROM cart_items c JOIN products p ON p.id = c.product_id
+       JOIN categories cat ON cat.id = p.category_id
        WHERE c.user_id = ? ORDER BY p.name`
     )
     .all(userId);
@@ -151,7 +152,11 @@ function getOrder(id) {
     .get(id);
   if (!order) return null;
   order.items = db
-    .prepare('SELECT product_id, name, price, quantity FROM order_items WHERE order_id = ?')
+    .prepare(
+      `SELECT oi.product_id, oi.name, oi.price, oi.quantity, cat.name AS category
+       FROM order_items oi LEFT JOIN products p ON p.id = oi.product_id
+       LEFT JOIN categories cat ON cat.id = p.category_id WHERE oi.order_id = ?`
+    )
     .all(id);
   return order;
 }

@@ -1,41 +1,70 @@
 <%- include('partials/header') %>
+<% var currentCategory = categories.find(function (c) { return c.id === categoryId; }); %>
 
-<form class="search" method="get" action="/">
-  <input type="search" name="q" value="<%= q %>" placeholder="Search products">
-  <select name="category">
-    <option value="">All categories</option>
-    <% categories.forEach(function (c) { %>
-      <option value="<%= c.id %>" <%= categoryId === c.id ? 'selected' : '' %>><%= c.name %></option>
-    <% }) %>
-  </select>
-  <button>Search</button>
-</form>
+<% if (!q && !categoryId) { %>
+  <section class="banner">
+    <div class="copy">
+      <div class="kicker">New season collection</div>
+      <h1>Shop smarter</h1>
+      <p>Electronics, apparel, books and kitchen essentials. Free shipping on orders over $50.</p>
+      <a class="btn btn-light btn-lg" href="#products">Shop now</a>
+    </div>
+    <div class="art-wrap">
+      <%- productArt({ id: 4, category: 'Electronics', name: 'Earbuds' }, 'banner') %>
+      <%- productArt({ id: 1, category: 'Apparel', name: 'T-Shirt' }, 'banner') %>
+      <%- productArt({ id: 8, category: 'Home & Kitchen', name: 'Coffee' }, 'banner') %>
+    </div>
+  </section>
 
-<% if (q) { %>
-  <%# VULNERABILITY (Reflected XSS): q is printed with the raw (unescaped)
-      output tag. Try /?q=<img src=x onerror=alert(document.domain)>
-      Patch: use the escaping output tag (equals sign), like the search box above. %>
-  <h2>Search results for "<%- q %>"</h2>
+  <section class="features">
+    <div><strong>Free shipping</strong><span>On orders over $50</span></div>
+    <div><strong>Easy returns</strong><span>30-day return policy</span></div>
+    <div><strong>Secure checkout</strong><span>Mock payments only</span></div>
+    <div><strong>Coupons</strong><span>Try SAVE10 or WELCOME5</span></div>
+  </section>
 <% } else { %>
-  <h2>Featured products</h2>
+  <ul class="breadcrumb">
+    <li><a href="/">Home</a></li>
+    <% if (currentCategory) { %><li><%= currentCategory.name %></li><% } %>
+    <% if (q) { %><li>Search</li><% } %>
+  </ul>
 <% } %>
 
-<% if (error) { %><div class="flash error">Search error: <%= error %></div><% } %>
+<div class="layout" id="products">
+  <%- include('partials/sidebar') %>
 
-<% if (!error && products.length === 0) { %>
-  <p>No products found.</p>
-<% } %>
+  <div>
+    <h1 class="heading1">
+      <% if (q) { %>
+        <%# VULNERABILITY (Reflected XSS): q is printed with the raw (unescaped)
+            output tag. Try /?q=<img src=x onerror=alert(document.domain)>
+            Patch: use the escaping output tag (equals sign), like the search box in the header. %>
+        <span class="maintext">Search results for "<%- q %>"</span>
+      <% } else if (currentCategory) { %>
+        <span class="maintext"><%= currentCategory.name %></span>
+      <% } else { %>
+        <span class="maintext">Featured</span><span class="subtext">See our most wanted products</span>
+      <% } %>
+    </h1>
 
-<div class="grid">
-  <% products.forEach(function (p) { %>
-    <article class="card">
-      <div class="thumb"><%= String(p.name).charAt(0) %></div>
-      <h3><a href="/product/<%= p.id %>"><%= p.name %></a></h3>
-      <p class="muted"><%= p.category %></p>
-      <p><%= p.description %></p>
-      <p class="price">$<%= Number(p.price).toFixed(2) %></p>
-    </article>
-  <% }) %>
+    <form class="inline-form" method="get" action="/" style="margin-bottom:20px">
+      <input type="search" name="q" value="<%= q %>" placeholder="Search products">
+      <select name="category" style="max-width:200px">
+        <option value="">All categories</option>
+        <% categories.forEach(function (c) { %>
+          <option value="<%= c.id %>" <%= categoryId === c.id ? 'selected' : '' %>><%= c.name %></option>
+        <% }) %>
+      </select>
+      <button>Search</button>
+    </form>
+
+    <% if (error) { %><div class="flash error">Search error: <%= error %></div><% } %>
+    <% if (!error && products.length === 0) { %><p>There are no products that match the search criteria.</p><% } %>
+
+    <div class="thumbnails">
+      <% products.forEach(function (p) { %><%- include('partials/product-card', { p: p }) %><% }) %>
+    </div>
+  </div>
 </div>
 
 <%- include('partials/footer') %>

@@ -8,20 +8,46 @@
 </head>
 <body>
 <div class="lab-banner">Training lab: intentionally vulnerable. Do not enter real personal data.</div>
-<header class="site-header">
-  <a class="brand" href="/">GSSCart</a>
-  <nav>
-    <a href="/">Shop</a>
-    <% if (user) { %>
-      <a href="/cart">Cart</a>
-      <a href="/profile">My account</a>
-      <form class="inline" method="post" action="/api/logout"><button class="link">Log out</button></form>
-    <% } else { %>
-      <a href="/login">Login</a>
-      <a href="/register">Register</a>
-    <% } %>
-    <% if (roleCookie === 'admin') { %><a href="/admin">Admin</a><% } %>
+
+<header>
+  <div class="headerstrip">
+    <div class="container">
+      <a class="logo" href="/"><span class="mark">G</span><span>GSS<span class="cart-word">Cart</span></span></a>
+
+      <form class="header-search" method="get" action="/">
+        <label class="sr-only" for="header-q">Search</label>
+        <input id="header-q" type="search" name="q" placeholder="Search keywords"
+               value="<%= typeof q !== 'undefined' ? q : '' %>">
+        <button>Go</button>
+      </form>
+
+      <nav class="topnav">
+        <% if (user) { %>
+          <a href="/profile">Hi, <%= user.first_name %></a>
+          <form class="inline" method="post" action="/api/logout"><button class="link">Logout</button></form>
+        <% } else { %>
+          <a href="/login">Login</a>
+          <a href="/register">Register</a>
+        <% } %>
+        <% if (roleCookie === 'admin') { %><a href="/admin">Admin</a><% } %>
+        <a class="cart-link" href="/cart">Cart <span class="badge"><%= cartCount %></span></a>
+      </nav>
+    </div>
+  </div>
+
+  <nav class="categorymenu">
+    <div class="container">
+      <ul>
+        <li><a href="/" class="<%= (typeof activeNav !== 'undefined' && activeNav === 'home') ? 'active' : '' %>">Home</a></li>
+        <% navCategories.forEach(function (c) { %>
+          <li><a href="/?category=<%= c.id %>" class="<%= (typeof categoryId !== 'undefined' && categoryId === c.id) ? 'active' : '' %>"><%= c.name %></a></li>
+        <% }) %>
+        <li><a href="/profile">My Account</a></li>
+      </ul>
+    </div>
   </nav>
 </header>
+
 <main>
+<div class="container">
 <% if (flash) { %><div class="flash <%= flash.type %>"><%= flash.message %></div><% } %>

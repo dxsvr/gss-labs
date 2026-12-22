@@ -1,35 +1,44 @@
 <%- include('partials/header') %>
 
-<h1>Admin panel</h1>
+<ul class="breadcrumb"><li><a href="/">Home</a></li><li>Admin</li></ul>
+<h1 class="heading1"><span class="maintext">Admin dashboard</span><span class="subtext">Store management</span></h1>
 
-<section class="panel">
+<div class="stat-row">
+  <div class="stat"><strong><%= users.length %></strong><span>Customers &amp; admins</span></div>
+  <div class="stat"><strong><%= products.length %></strong><span>Products</span></div>
+  <div class="stat"><strong><%= categories.length %></strong><span>Categories</span></div>
+</div>
+
+<section class="box">
   <h2>Add a product</h2>
-  <form method="post" action="/admin/products" class="stack">
-    <label>Name <input name="name" maxlength="200" required></label>
-    <label>Description <textarea name="description" rows="3" maxlength="2000" required></textarea></label>
-    <div class="row">
-      <label>Price <input type="number" name="price" step="0.01" min="0" required></label>
-      <label>Category
-        <select name="category_id">
-          <% categories.forEach(function (c) { %><option value="<%= c.id %>"><%= c.name %></option><% }) %>
-        </select>
-      </label>
+  <form method="post" action="/admin/products">
+    <div class="row2">
+      <div class="field"><label for="name">Product name</label><input id="name" name="name" maxlength="200" required></div>
+      <div class="row2">
+        <div class="field"><label for="price">Price</label><input id="price" type="number" name="price" step="0.01" min="0" required></div>
+        <div class="field"><label for="category_id">Category</label>
+          <select id="category_id" name="category_id">
+            <% categories.forEach(function (c) { %><option value="<%= c.id %>"><%= c.name %></option><% }) %>
+          </select>
+        </div>
+      </div>
     </div>
+    <div class="field"><label for="description">Description</label><textarea id="description" name="description" rows="3" maxlength="2000" required></textarea></div>
     <button>Add product</button>
   </form>
 </section>
 
-<section class="panel">
-  <h2>Users (<%= users.length %>)</h2>
-  <table>
-    <thead><tr><th>ID</th><th>Email</th><th>Name</th><th>Role</th><th>Joined</th></tr></thead>
+<section class="box">
+  <h2>Users</h2>
+  <table class="table">
+    <thead><tr><th>ID</th><th>E-mail</th><th>Name</th><th>Role</th><th>Date added</th></tr></thead>
     <tbody>
       <% users.forEach(function (u) { %>
         <tr>
           <td><a href="/profile?id=<%= u.id %>"><%= u.id %></a></td>
           <td><%= u.email %></td>
           <td><%= u.first_name %> <%= u.last_name %></td>
-          <td><%= u.role %></td>
+          <td><span class="status"><%= u.role %></span></td>
           <td><%= u.created_at %></td>
         </tr>
       <% }) %>
@@ -37,14 +46,14 @@
   </table>
 </section>
 
-<section class="panel">
-  <h2>Products (<%= products.length %>)</h2>
-  <table>
-    <thead><tr><th>ID</th><th>Name</th><th>Category</th><th class="num">Price</th></tr></thead>
+<section class="box">
+  <h2>Products</h2>
+  <table class="table">
+    <thead><tr><th colspan="2">Product</th><th>Category</th><th class="num">Price</th></tr></thead>
     <tbody>
       <% products.forEach(function (p) { %>
         <tr>
-          <td><%= p.id %></td>
+          <td class="thumb-cell"><%- productArt(p) %></td>
           <td><a href="/product/<%= p.id %>"><%= p.name %></a></td>
           <td><%= p.category %></td>
           <td class="num">$<%= p.price.toFixed(2) %></td>

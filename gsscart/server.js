@@ -43,7 +43,10 @@ app.disable('x-powered-by');
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
 // Defaults so the header renders even on early errors (before loadUser runs).
-Object.assign(app.locals, { user: null, roleCookie: '', flash: null });
+Object.assign(app.locals, {
+  user: null, roleCookie: '', flash: null, cartCount: 0, navCategories: [],
+  ...require('./lib/art'), // productArt(), stars() for the templates
+});
 
 // Deployment hardening headers. No Content-Security-Policy on purpose: a CSP
 // would block the XSS exercises.

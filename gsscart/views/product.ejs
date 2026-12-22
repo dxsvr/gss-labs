@@ -1,55 +1,82 @@
 <%- include('partials/header') %>
+<% var avg = reviews.length ? reviews.reduce(function (s, r) { return s + r.rating; }, 0) / reviews.length : 0; %>
 
-<p><a href="/">&larr; Back to shop</a></p>
-<section class="product">
-  <div class="thumb big"><%= product.name.charAt(0) %></div>
+<ul class="breadcrumb">
+  <li><a href="/">Home</a></li>
+  <li><a href="/?category=<%= product.category_id %>"><%= product.category %></a></li>
+  <li><%= product.name %></li>
+</ul>
+
+<section class="product-page">
+  <div class="gallery"><%- productArt(product, 'large') %></div>
   <div>
     <h1><%= product.name %></h1>
-    <p class="muted"><%= product.category %></p>
+    <div class="rating"><%= stars(avg) %><a href="#reviews"><%= reviews.length %> review<%= reviews.length === 1 ? '' : 's' %></a></div>
+    <div class="productprice">$<%= product.price.toFixed(2) %></div>
     <p><%= product.description %></p>
-    <p class="price">$<%= product.price.toFixed(2) %></p>
+
+    <dl class="product-meta">
+      <div><dt>Category</dt><dd><a href="/?category=<%= product.category_id %>"><%= product.category %></a></dd></div>
+      <div><dt>Availability</dt><dd><%= product.stock > 0 ? 'In stock' : 'Out of stock' %></dd></div>
+      <div><dt>Product code</dt><dd>GSS-<%= String(product.id).padStart(4, '0') %></dd></div>
+    </dl>
+
     <% if (user) { %>
-      <form method="post" action="/api/cart/add" class="row">
+      <form method="post" action="/api/cart/add" class="buy-box">
         <input type="hidden" name="product_id" value="<%= product.id %>">
-        <input type="number" name="quantity" value="1" min="1" max="99">
+        <div class="qty"><label for="qty">Qty</label><input id="qty" type="number" name="quantity" value="1" min="1" max="99"></div>
         <button>Add to cart</button>
       </form>
     <% } else { %>
-      <p><a href="/login?next=/product/<%= product.id %>">Log in</a> to buy this item.</p>
+      <a class="btn btn-lg" href="/login?next=/product/<%= product.id %>">Log in to buy</a>
     <% } %>
   </div>
 </section>
 
-<section>
-  <h2>Reviews</h2>
-  <% if (reviews.length === 0) { %><p>No reviews yet.</p><% } %>
-  <% reviews.forEach(function (r) { %>
-    <div class="review">
-      <strong><%= r.first_name %> <%= r.last_name.charAt(0) %>.</strong>
-      <span class="stars"><%= '★'.repeat(r.rating) %><%= '☆'.repeat(5 - r.rating) %></span>
-      <%# VULNERABILITY (Stored XSS): the review body is rendered with the raw
-          (unescaped) output tag, so any HTML/JS a user submitted runs for every
-          visitor. Try posting a review:  <script>alert(document.cookie)</script>
-          Patch: use the escaping output tag (equals sign) for r.body instead. %>
-      <div class="review-body"><%- r.body %></div>
-      <span class="muted small"><%= r.created_at %></span>
-    </div>
-  <% }) %>
+<div class="tabs" id="reviews">
+  <input type="radio" name="tab" id="tab-desc">
+  <input type="radio" name="tab" id="tab-reviews" checked>
+  <label for="tab-desc">Description</label>
+  <label for="tab-reviews">Reviews (<%= reviews.length %>)</label>
 
-  <% if (user) { %>
-    <form method="post" action="/product/<%= product.id %>/reviews" class="stack">
-      <h3>Write a review</h3>
-      <label>Rating
-        <select name="rating">
-          <% for (var s = 5; s >= 1; s--) { %><option value="<%= s %>"><%= s %></option><% } %>
-        </select>
-      </label>
-      <textarea name="body" rows="4" maxlength="2000" required placeholder="What did you think?"></textarea>
-      <button>Post review</button>
-    </form>
-  <% } else { %>
-    <p><a href="/login?next=/product/<%= product.id %>">Log in</a> to write a review.</p>
-  <% } %>
-</section>
+  <div class="panel-body tab-desc">
+    <p><%= product.description %></p>
+  </div>
+
+  <div class="panel-body tab-reviews">
+    <% if (reviews.length === 0) { %><p>There are no reviews for this product yet.</p><% } %>
+    <% reviews.forEach(function (r) { %>
+      <div class="review">
+        <span class="who"><%= r.first_name %> <%= r.last_name.charAt(0) %>.</span>
+        <span class="stars"><%= stars(r.rating) %></span>
+        <%# VULNERABILITY (Stored XSS): the review body is rendered with the raw
+            (unescaped) output tag, so any HTML/JS a user submitted runs for every
+            visitor. Try posting a review:  <script>alert(document.cookie)</script>
+            Patch: use the escaping output tag (equals sign) for r.body instead. %>
+        <div class="review-body"><%- r.body %></div>
+        <span class="muted small"><%= r.created_at %></span>
+      </div>
+    <% }) %>
+
+    <% if (user) { %>
+      <form method="post" action="/product/<%= product.id %>/reviews" class="review-form">
+        <h3 class="heading2">Write a review</h3>
+        <div class="field">
+          <label for="rating">Rating</label>
+          <select id="rating" name="rating" style="max-width:160px">
+            <% for (var s = 5; s >= 1; s--) { %><option value="<%= s %>"><%= stars(s) %></option><% } %>
+          </select>
+        </div>
+        <div class="field">
+          <label for="body">Your review</label>
+          <textarea id="body" name="body" rows="4" maxlength="2000" required placeholder="What did you think?"></textarea>
+        </div>
+        <button>Submit review</button>
+      </form>
+    <% } else { %>
+      <p><a href="/login?next=/product/<%= product.id %>">Log in</a> to write a review.</p>
+    <% } %>
+  </div>
+</div>
 
 <%- include('partials/footer') %>

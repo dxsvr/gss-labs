@@ -1,0 +1,22 @@
+<% var r = ratings[p.id]; %>
+<div class="thumbnail">
+  <% if (p.id > 10) { %><span class="badge-new">New</span><% } %>
+  <a class="image" href="/product/<%= p.id %>"><%- productArt(p) %></a>
+  <div class="body">
+    <a class="prdocutname" href="/product/<%= p.id %>"><%= p.name %></a>
+    <div class="cat"><%= p.category %></div>
+    <div class="rating"><%= stars(r ? r.avg : 0) %> <span>(<%= r ? r.count : 0 %>)</span></div>
+    <p class="blurb"><%= p.description %></p>
+  </div>
+  <div class="pricetag">
+    <span class="oneprice">$<%= Number(p.price).toFixed(2) %></span>
+    <% if (user) { %>
+      <form method="post" action="/api/cart/add">
+        <input type="hidden" name="product_id" value="<%= p.id %>">
+        <button>Add to cart</button>
+      </form>
+    <% } else { %>
+      <a class="btn" href="/login?next=/product/<%= p.id %>">Add to cart</a>
+    <% } %>
+  </div>
+</div>

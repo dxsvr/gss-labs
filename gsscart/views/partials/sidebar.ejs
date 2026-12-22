@@ -1,0 +1,16 @@
+<aside class="sidebar">
+  <div class="block">
+    <h3>Categories</h3>
+    <ul>
+      <li><a href="/" class="<%= !categoryId ? 'active' : '' %>">All products</a></li>
+      <% categories.forEach(function (c) { %>
+        <li><a href="/?category=<%= c.id %>" class="<%= categoryId === c.id ? 'active' : '' %>"><%= c.name %><span class="muted">&rsaquo;</span></a></li>
+      <% }) %>
+    </ul>
+  </div>
+  <div class="block promo-box">
+    <span class="muted">Use coupon code</span>
+    <strong>SAVE10</strong>
+    <span class="muted">for 10% off your order</span>
+  </div>
+</aside>

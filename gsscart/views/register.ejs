@@ -1,20 +1,32 @@
 <%- include('partials/header') %>
 
-<section class="narrow">
-  <h1>Create an account</h1>
-  <% if (typeof error !== 'undefined' && error) { %><div class="flash error"><%= error %></div><% } %>
-  <form method="post" action="/api/register" class="stack">
-    <div class="row">
-      <label>First name <input name="first_name" value="<%= values.first_name || '' %>" required></label>
-      <label>Last name <input name="last_name" value="<%= values.last_name || '' %>" required></label>
+<ul class="breadcrumb"><li><a href="/">Home</a></li><li><a href="/login">Account</a></li><li>Register</li></ul>
+<h1 class="heading1"><span class="maintext">Create account</span><span class="subtext">If you already have an account, please <a href="/login">log in</a>.</span></h1>
+
+<% if (typeof error !== 'undefined' && error) { %><div class="flash error"><%= error %></div><% } %>
+
+<form method="post" action="/api/register">
+  <section class="box">
+    <h2>Your personal details</h2>
+    <div class="row2">
+      <div class="field"><label for="first_name">First name</label><input id="first_name" name="first_name" value="<%= values.first_name || '' %>" required></div>
+      <div class="field"><label for="last_name">Last name</label><input id="last_name" name="last_name" value="<%= values.last_name || '' %>" required></div>
     </div>
-    <label>Email <input type="email" name="email" value="<%= values.email || '' %>" autocomplete="username" required></label>
-    <label>Phone <input name="phone" value="<%= values.phone || '' %>"></label>
-    <label>Address <input name="address" value="<%= values.address || '' %>"></label>
-    <label>Password (8+ characters) <input type="password" name="password" minlength="8" autocomplete="new-password" required></label>
-    <button>Register</button>
-  </form>
-  <p>Already have an account? <a href="/login">Log in</a>.</p>
-</section>
+    <div class="row2">
+      <div class="field"><label for="email">E-mail</label><input id="email" type="email" name="email" value="<%= values.email || '' %>" autocomplete="username" required></div>
+      <div class="field"><label for="phone">Telephone</label><input id="phone" name="phone" value="<%= values.phone || '' %>"></div>
+    </div>
+  </section>
+  <section class="box">
+    <h2>Your address</h2>
+    <div class="field"><label for="address">Address</label><input id="address" name="address" value="<%= values.address || '' %>"></div>
+  </section>
+  <section class="box">
+    <h2>Login details</h2>
+    <div class="field" style="max-width:420px"><label for="password">Password (8+ characters)</label>
+      <input id="password" type="password" name="password" minlength="8" autocomplete="new-password" required></div>
+  </section>
+  <button class="btn-lg">Continue</button>
+</form>
 
 <%- include('partials/footer') %>

@@ -1,20 +1,25 @@
 <%- include('partials/header') %>
 
-<h1>Shopping cart</h1>
+<ul class="breadcrumb"><li><a href="/">Home</a></li><li>Shopping cart</li></ul>
+<h1 class="heading1"><span class="maintext">Shopping cart</span></h1>
 
 <% if (items.length === 0) { %>
-  <p>Your cart is empty. <a href="/">Continue shopping</a>.</p>
+  <section class="box">
+    <p>Your shopping cart is empty!</p>
+    <a class="btn" href="/">Continue shopping</a>
+  </section>
 <% } else { %>
-  <table>
-    <thead><tr><th>Item</th><th class="num">Price</th><th class="num">Qty</th><th class="num">Line total</th><th></th></tr></thead>
+  <table class="table">
+    <thead><tr><th colspan="2">Product</th><th class="num">Unit price</th><th class="num">Quantity</th><th class="num">Total</th><th></th></tr></thead>
     <tbody>
       <% items.forEach(function (i) { %>
         <tr>
+          <td class="thumb-cell"><%- productArt({ id: i.product_id, category: i.category, name: i.name }) %></td>
           <td><a href="/product/<%= i.product_id %>"><%= i.name %></a></td>
           <td class="num">$<%= i.price.toFixed(2) %></td>
           <td class="num"><%= i.quantity %></td>
           <td class="num">$<%= (i.price * i.quantity).toFixed(2) %></td>
-          <td>
+          <td class="num">
             <form method="post" action="/api/cart/remove" class="inline">
               <input type="hidden" name="product_id" value="<%= i.product_id %>">
               <button class="link">Remove</button>
@@ -23,22 +28,30 @@
         </tr>
       <% }) %>
     </tbody>
-    <tfoot>
-      <tr><td colspan="3">Subtotal</td><td class="num">$<%= subtotal.toFixed(2) %></td><td></td></tr>
-      <tr><td colspan="3">Discount<%= promo ? ' (' + promo.code + ')' : '' %></td><td class="num">-$<%= discount.toFixed(2) %></td><td></td></tr>
-      <tr class="total"><td colspan="3">Total</td><td class="num">$<%= total.toFixed(2) %></td><td></td></tr>
-    </tfoot>
   </table>
 
-  <form method="post" action="/api/cart/promo" class="row">
-    <input name="code" placeholder="Promo code (try SAVE10)" value="<%= promo ? promo.code : '' %>">
-    <button>Apply</button>
-  </form>
+  <div class="cart-actions">
+    <section class="box">
+      <h2>Apply coupon code</h2>
+      <form method="post" action="/api/cart/promo" class="inline-form">
+        <input name="code" placeholder="Enter your coupon here (try SAVE10)" value="<%= promo ? promo.code : '' %>">
+        <button>Apply coupon</button>
+      </form>
+    </section>
 
-  <form method="post" action="/api/checkout" class="stack panel">
+    <section>
+      <table class="totals">
+        <tr><td>Sub-total:</td><td class="num">$<%= subtotal.toFixed(2) %></td></tr>
+        <tr><td>Coupon<%= promo ? ' (' + promo.code + ')' : '' %>:</td><td class="num">-$<%= discount.toFixed(2) %></td></tr>
+        <tr class="total"><td>Total:</td><td class="num">$<%= total.toFixed(2) %></td></tr>
+      </table>
+    </section>
+  </div>
+
+  <form method="post" action="/api/checkout" class="box">
     <h2>Checkout</h2>
     <%# VULNERABILITY (Price manipulation): prices, quantities and the discount
-        travel to the server in hidden fields, and routes/cart.js trusts them.
+        travel to the server in hidden fields, and lib/orders.js trusts them.
         Patch: send nothing but the shipping details and recompute on the server. %>
     <% items.forEach(function (i, n) { %>
       <input type="hidden" name="items[<%= n %>][product_id]" value="<%= i.product_id %>">
@@ -46,10 +59,15 @@
       <input type="hidden" name="items[<%= n %>][quantity]" value="<%= i.quantity %>">
     <% }) %>
     <input type="hidden" name="discount" value="<%= discount %>">
-    <label>Ship to (name) <input name="shipping_name" value="<%= shippingName %>" required></label>
-    <label>Shipping address <input name="shipping_address" value="<%= shippingAddress %>" required></label>
+    <div class="row2">
+      <div class="field"><label for="shipping_name">Ship to (name)</label><input id="shipping_name" name="shipping_name" value="<%= shippingName %>" required></div>
+      <div class="field"><label for="shipping_address">Shipping address</label><input id="shipping_address" name="shipping_address" value="<%= shippingAddress %>" required></div>
+    </div>
     <p class="muted small">Mock checkout: no payment is taken.</p>
-    <button>Place order ($<%= total.toFixed(2) %>)</button>
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <a class="btn btn-dark" href="/">Continue shopping</a>
+      <button class="btn-lg">Confirm order ($<%= total.toFixed(2) %>)</button>
+    </div>
   </form>
 <% } %>
 

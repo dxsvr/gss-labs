@@ -1,36 +1,56 @@
 <%- include('partials/header') %>
+<% var own = profile.id === user.id; %>
 
-<h1><%= profile.id === user.id ? 'My account' : 'Account #' + profile.id %></h1>
-<section class="panel">
-  <h2>Account details</h2>
-  <dl class="details">
-    <dt>Name</dt><dd><%= profile.first_name %> <%= profile.last_name %></dd>
-    <dt>Email</dt><dd><%= profile.email %></dd>
-    <dt>Phone</dt><dd><%= profile.phone || '-' %></dd>
-    <dt>Address</dt><dd><%= profile.address || '-' %></dd>
-    <dt>Member since</dt><dd><%= profile.created_at %></dd>
-  </dl>
-</section>
+<ul class="breadcrumb"><li><a href="/">Home</a></li><li>My account</li></ul>
+<h1 class="heading1"><span class="maintext"><%= own ? 'My account' : 'Account #' + profile.id %></span><span class="subtext"><%= profile.first_name %> <%= profile.last_name %></span></h1>
 
-<section class="panel">
-  <h2>Order history</h2>
-  <% if (orders.length === 0) { %>
-    <p>No orders yet. <a href="/">Start shopping</a>.</p>
-  <% } else { %>
-    <table>
-      <thead><tr><th>Order</th><th>Date</th><th>Status</th><th class="num">Total</th></tr></thead>
-      <tbody>
-        <% orders.forEach(function (o) { %>
-          <tr>
-            <td><a href="/orders/<%= o.id %>">#<%= o.id %></a></td>
-            <td><%= o.created_at %></td>
-            <td><%= o.status %></td>
-            <td class="num">$<%= o.total.toFixed(2) %></td>
-          </tr>
-        <% }) %>
-      </tbody>
-    </table>
-  <% } %>
-</section>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="block">
+      <h3>My account</h3>
+      <ul>
+        <li><a href="/profile" class="active">Account details</a></li>
+        <li><a href="#orders">Order history</a></li>
+        <li><a href="/cart">Shopping cart</a></li>
+        <li><form method="post" action="/api/logout"><button class="link" style="padding:9px 14px">Logout</button></form></li>
+      </ul>
+    </div>
+  </aside>
+
+  <div>
+    <section class="box">
+      <h2>Account details</h2>
+      <dl class="details">
+        <dt>Name</dt><dd><%= profile.first_name %> <%= profile.last_name %></dd>
+        <dt>E-mail</dt><dd><%= profile.email %></dd>
+        <dt>Telephone</dt><dd><%= profile.phone || '-' %></dd>
+        <dt>Address</dt><dd><%= profile.address || '-' %></dd>
+        <dt>Member since</dt><dd><%= profile.created_at %></dd>
+      </dl>
+    </section>
+
+    <section class="box" id="orders">
+      <h2>Order history</h2>
+      <% if (orders.length === 0) { %>
+        <p>You have not made any previous orders. <a href="/">Start shopping</a>.</p>
+      <% } else { %>
+        <table class="table">
+          <thead><tr><th>Order ID</th><th>Date added</th><th>Status</th><th class="num">Total</th><th></th></tr></thead>
+          <tbody>
+            <% orders.forEach(function (o) { %>
+              <tr>
+                <td>#<%= o.id %></td>
+                <td><%= o.created_at %></td>
+                <td><span class="status <%= o.status.toLowerCase() %>"><%= o.status %></span></td>
+                <td class="num">$<%= o.total.toFixed(2) %></td>
+                <td class="num"><a class="btn" href="/orders/<%= o.id %>">View</a></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      <% } %>
+    </section>
+  </div>
+</div>
 
 <%- include('partials/footer') %>

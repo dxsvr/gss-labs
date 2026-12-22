@@ -81,4 +81,17 @@ function addProduct({ name, description, price, category_id: categoryId }) {
   return { id: Number(result.lastInsertRowid), name: n };
 }
 
-module.exports = { listCategories, searchProducts, getProduct, getReviews, addReview, addProduct };
+// { productId: { avg, count } } for the star ratings on product cards.
+function ratingSummary() {
+  const out = {};
+  for (const r of db.prepare(
+    'SELECT product_id, AVG(rating) AS avg, COUNT(*) AS count FROM reviews GROUP BY product_id'
+  ).all()) {
+    out[r.product_id] = { avg: r.avg, count: r.count };
+  }
+  return out;
+}
+
+module.exports = {
+  listCategories, searchProducts, getProduct, getReviews, addReview, addProduct, ratingSummary,
+};

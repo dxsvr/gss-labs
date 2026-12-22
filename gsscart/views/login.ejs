@@ -1,14 +1,27 @@
 <%- include('partials/header') %>
 
-<section class="narrow">
-  <h1>Customer login</h1>
-  <form method="post" action="/api/login" class="stack">
-    <input type="hidden" name="next" value="<%= next %>">
-    <label>Email <input type="text" name="email" value="<%= email %>" autocomplete="username" required></label>
-    <label>Password <input type="password" name="password" autocomplete="current-password" required></label>
-    <button>Log in</button>
-  </form>
-  <p>New customer? <a href="/register">Create an account</a>.</p>
-</section>
+<ul class="breadcrumb"><li><a href="/">Home</a></li><li>Account login</li></ul>
+<h1 class="heading1"><span class="maintext">Account login</span></h1>
+
+<div class="login-grid">
+  <section class="box">
+    <h2>I am a new customer</h2>
+    <p>By creating an account you can shop faster, keep track of your orders and write product reviews.</p>
+    <a class="btn btn-lg" href="/register">Continue</a>
+  </section>
+
+  <section class="box">
+    <h2>Returning customer</h2>
+    <p class="muted">I am a returning customer.</p>
+    <form method="post" action="/api/login">
+      <input type="hidden" name="next" value="<%= next %>">
+      <div class="field"><label for="email">E-mail address</label>
+        <input id="email" type="text" name="email" value="<%= email %>" autocomplete="username" required></div>
+      <div class="field"><label for="password">Password</label>
+        <input id="password" type="password" name="password" autocomplete="current-password" required></div>
+      <button class="btn-lg">Login</button>
+    </form>
+  </section>
+</div>
 
 <%- include('partials/footer') %>

@@ -1,4 +1,44 @@
+</div>
 </main>
-<footer class="site-footer">GSSCart security training lab</footer>
+
+<footer>
+  <div class="footer-top">
+    <div class="container">
+      <div>
+        <h4>About GSSCart</h4>
+        <p>GSSCart is a demo store for security training. Products, prices and orders are not real, and no payment is ever taken.</p>
+      </div>
+      <div>
+        <h4>Shop</h4>
+        <ul>
+          <% navCategories.forEach(function (c) { %><li><a href="/?category=<%= c.id %>"><%= c.name %></a></li><% }) %>
+        </ul>
+      </div>
+      <div>
+        <h4>My Account</h4>
+        <ul>
+          <li><a href="/profile">Account details</a></li>
+          <li><a href="/profile#orders">Order history</a></li>
+          <li><a href="/cart">Shopping cart</a></li>
+          <li><a href="/register">Register</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Contact</h4>
+        <ul>
+          <li>1 Lab Street, Training City</li>
+          <li>Mon–Fri, 9:00–17:00</li>
+          <li>support@gsscart.local</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="copyrightbottom">
+    <div class="container">
+      <span>GSSCart © <%= new Date().getFullYear() %>. Security training lab.</span>
+      <span>Use test data only.</span>
+    </div>
+  </div>
+</footer>
 </body>
 </html>

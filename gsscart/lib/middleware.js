@@ -47,6 +47,11 @@ function loadUser(req, res, next) {
       .get(userId) || null;
     if (!res.locals.user && !token) req.session = null;
   }
+  res.locals.cartCount = res.locals.user
+    ? db.prepare('SELECT COALESCE(SUM(quantity), 0) AS n FROM cart_items WHERE user_id = ?')
+      .get(res.locals.user.id).n
+    : 0;
+  res.locals.navCategories = db.prepare('SELECT id, name FROM categories ORDER BY id').all();
   // Used by the header to show the "hidden" admin link (see adminClaimed).
   res.locals.roleCookie = req.cookies.role || '';
   res.locals.flash = req.session && req.session.flash;

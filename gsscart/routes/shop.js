@@ -14,6 +14,7 @@ router.get('/', (req, res) => {
   // Reflected XSS: views/home.ejs prints q unescaped.
   res.render('home', {
     title: 'GSSCart', q, categoryId, categories: catalog.listCategories(), products, error,
+    ratings: catalog.ratingSummary(), activeNav: !q && !categoryId ? 'home' : '',
   });
 });
 
