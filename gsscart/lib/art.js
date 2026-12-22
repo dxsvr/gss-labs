@@ -1,6 +1,7 @@
 // lib/art.js - product pictures drawn as inline SVG, so the shop needs no image
 // files. The icon depends on the category and the colour on the product id.
 // Only trusted values (category name, numeric id) go into the SVG.
+const { imageUrl } = require('./images');
 
 const ICONS = {
   Apparel:
@@ -53,4 +54,19 @@ function stars(avg) {
   return '★'.repeat(full) + '☆'.repeat(5 - full);
 }
 
-module.exports = { productArt, stars };
+const escapeHtml = (v) =>
+  String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// The product photo for the website. The drawn icon sits underneath and the photo
+// covers it; if the photo cannot be loaded (site down, hotlink blocked) the photo
+// removes itself and the icon shows instead, so there is never a broken picture.
+function productImg(product, size = 'card') {
+  const url = product.image_url || imageUrl(product.id);
+  return (
+    `<span class="img-wrap img-wrap-${size}">${productArt(product, size)}` +
+    `<img src="${escapeHtml(url)}" alt="${escapeHtml(product.name)}" loading="lazy" ` +
+    `referrerpolicy="no-referrer" onerror="this.remove()"></span>`
+  );
+}
+
+module.exports = { productArt, productImg, stars };

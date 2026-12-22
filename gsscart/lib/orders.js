@@ -188,6 +188,41 @@ function getOrder(id) {
   return order;
 }
 
+// ---- Order actions (these check the order belongs to the user) ---------------------
+
+function ownOrder(userId, orderId) {
+  return db.prepare('SELECT id, status FROM orders WHERE id = ? AND user_id = ?')
+    .get(Number.parseInt(orderId, 10), userId);
+}
+
+// Returns { notFound: true }, { error } or { ok: true }.
+function cancelOrder(userId, orderId) {
+  const order = ownOrder(userId, orderId);
+  if (!order) return { notFound: true };
+  if (order.status !== 'Pending') return { error: 'Only pending orders can be cancelled.' };
+  db.prepare("UPDATE orders SET status = 'Cancelled' WHERE id = ?").run(order.id);
+  return { ok: true };
+}
+
+// Puts the items of a past order back in the cart (current prices).
+// Returns { notFound: true } or { added, skipped }.
+function reorder(userId, orderId) {
+  const order = ownOrder(userId, orderId);
+  if (!order) return { notFound: true };
+  let added = 0;
+  let skipped = 0;
+  for (const item of db.prepare('SELECT product_id, quantity FROM order_items WHERE order_id = ?').all(order.id)) {
+    if (addToCart(userId, item.product_id, item.quantity)) added += 1;
+    else skipped += 1;
+  }
+  return { added, skipped };
+}
+
+function listPromos() {
+  return db.prepare('SELECT code, kind, value FROM promo_codes ORDER BY code').all()
+    .map((p) => ({ ...p, text: p.kind === 'percent' ? `${p.value}% off` : `$${p.value} off` }));
+}
+
 function listUsers() {
   return db
     .prepare('SELECT id, email, first_name, last_name, role, created_at FROM users ORDER BY id')
@@ -196,5 +231,6 @@ function listUsers() {
 
 module.exports = {
   cartSummary, addToCart, removeFromCart, setCartQuantity, clearPromo, applyPromo, placeOrder,
+  cancelOrder, reorder, listPromos,
   getProfile, listOrders, getOrder, listUsers,
 };

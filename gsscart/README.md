@@ -48,7 +48,7 @@ API routes send JSON when the request uses `Content-Type: application/json`. HTM
 
 The full reference, with every request and response, is in [MOBILE_API.md](MOBILE_API.md).
 
-The mobile app talks JSON to the same server. It gets the same content as the website: catalog, search, reviews, cart, promo codes, checkout, profile, orders and admin.
+The mobile app talks JSON to the same server. It gets the same content as the website: catalog, search, reviews, cart, promo codes, checkout, profile, orders and admin. It also has what a full shop app needs: a home feed, search suggestions, sorting and paging, wishlist, address book, password change, and order cancel and reorder.
 
 **Every request** must carry the lab password in an `X-Lab-Key` header. It plays the role of the browser's Basic-auth prompt. A separate header is needed because `Authorization` carries the user's token.
 

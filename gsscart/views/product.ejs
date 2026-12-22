@@ -8,7 +8,7 @@
 </ul>
 
 <section class="product-page">
-  <div class="gallery"><%- productArt(product, 'large') %></div>
+  <div class="gallery"><%- productImg(product, 'large') %></div>
   <div>
     <h1><%= product.name %></h1>
     <div class="rating"><%= stars(avg) %><a href="#reviews"><%= reviews.length %> review<%= reviews.length === 1 ? '' : 's' %></a></div>

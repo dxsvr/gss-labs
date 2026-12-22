@@ -5,6 +5,7 @@
 // The checkout price manipulation lives in lib/orders.js (placeOrder).
 const express = require('express');
 const orders = require('../lib/orders');
+const account = require('../lib/account');
 const { db } = require('../db');
 const { requireLogin, flash, wantsJson } = require('../lib/middleware');
 
@@ -73,7 +74,16 @@ router.post('/api/cart/promo', (req, res) => {
 });
 
 router.post('/api/checkout', (req, res) => {
-  const result = orders.placeOrder(res.locals.user.id, req.body);
+  // Optional: ship to a saved address. Fills the shipping fields the app did not send.
+  const body = { ...req.body };
+  if (body.address_id && (!body.shipping_name || !body.shipping_address)) {
+    const saved = account.getAddress(res.locals.user.id, body.address_id);
+    if (saved) {
+      body.shipping_name = body.shipping_name || saved.name;
+      body.shipping_address = body.shipping_address || account.formatAddress(saved);
+    }
+  }
+  const result = orders.placeOrder(res.locals.user.id, body);
   if (result.error) {
     if (wantsJson(req)) return res.status(400).json({ error: result.error });
     flash(req, 'error', result.error);

@@ -222,3 +222,8 @@ label { display: block; font-weight: 600; color: var(--heading); margin-bottom: 
   .features, .stat-row, .footer-top .container, .row2 { grid-template-columns: 1fr; }
   .topnav { gap: 10px; flex-wrap: wrap; }
 }
+
+/* ---- Product photos (drawn icon underneath as a fallback) ---- */
+.img-wrap { position: relative; display: block; }
+.img-wrap img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: contain; background: #fff; }
+.thumb-cell .img-wrap { width: 56px; height: 56px; }

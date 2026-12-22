@@ -108,6 +108,57 @@ function withRating(product, ratings) {
   };
 }
 
+// ---- Listing for the mobile app: filters, sorting and paging -------------------
+// Done on the results of searchProducts() so the search SQL (and its injection
+// exercise) stays exactly as it is.
+const SORTS = {
+  newest: (a, b) => b.id - a.id,
+  price_asc: (a, b) => a.price - b.price,
+  price_desc: (a, b) => b.price - a.price,
+  name: (a, b) => String(a.name).localeCompare(String(b.name)),
+  rating: (a, b) => b.rating_avg - a.rating_avg || b.review_count - a.review_count,
+};
+
+// opts: { sort, minPrice, maxPrice, page, perPage }. Returns { error } or
+// { products, total, page, per_page, pages }.
+function listProducts(q, categoryId, opts = {}) {
+  const found = searchProducts(q, categoryId);
+  if (found.error) return { error: found.error };
+  let list = found.products;
+  const min = Number.parseFloat(opts.minPrice);
+  const max = Number.parseFloat(opts.maxPrice);
+  if (Number.isFinite(min)) list = list.filter((p) => Number(p.price) >= min);
+  if (Number.isFinite(max)) list = list.filter((p) => Number(p.price) <= max);
+  if (SORTS[opts.sort]) list = [...list].sort(SORTS[opts.sort]);
+  const perPage = Math.min(100, Math.max(1, Number.parseInt(opts.perPage, 10) || 50));
+  const total = list.length;
+  const pages = Math.max(1, Math.ceil(total / perPage));
+  const page = Math.min(pages, Math.max(1, Number.parseInt(opts.page, 10) || 1));
+  return { products: list.slice((page - 1) * perPage, page * perPage), total, page, per_page: perPage, pages };
+}
+
+// Autocomplete for the search box (uses a bound parameter, so it is not injectable).
+function suggest(q) {
+  const text = String(q || '').trim().slice(0, 50);
+  if (!text) return [];
+  return db.prepare('SELECT id, name FROM products WHERE name LIKE ? ORDER BY name LIMIT 8')
+    .all(`%${text}%`);
+}
+
+// Other products in the same category (same shape as the product list).
+function relatedProducts(product, limit = 4) {
+  const ratings = ratingSummary();
+  return db
+    .prepare(
+      `SELECT p.id, p.name, p.description, p.price, p.category_id, c.name AS category
+       FROM products p JOIN categories c ON c.id = p.category_id
+       WHERE p.category_id = ? AND p.id != ? ORDER BY p.id LIMIT ?`
+    )
+    .all(product.category_id, product.id, limit)
+    .map((r) => withRating(withImage(r), ratings));
+}
+
 module.exports = {
+  SORTS, listProducts, suggest, relatedProducts, withRating,
   listCategories, searchProducts, getProduct, getReviews, addReview, addProduct, ratingSummary,
 };

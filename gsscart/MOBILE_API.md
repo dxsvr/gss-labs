@@ -1,6 +1,6 @@
 # GSSCart mobile API
 
-Everything a native app (Android, iOS, Flutter, React Native) needs to talk to the GSSCart server. All responses below are real output from the running server.
+Everything a native app (Android, iOS, Flutter, React Native) needs to build a complete shop on the GSSCart server: browsing and search, accounts, address book, wishlist, cart, checkout and order management. All responses below are real output from the running server.
 
 > GSSCart is an intentionally vulnerable training lab. Use test data only. The flaws that affect the API are listed at the end.
 
@@ -44,7 +44,27 @@ Every error is JSON: `{"error": "<message>"}`.
 | 404 | `Not found` (unknown route), `Product not found`, `Order not found`, `User not found` |
 | 500 | `Something went wrong.` |
 
-## 2. Account
+## 2. App map: screens and the endpoints they use
+
+| Screen | Endpoints |
+|---|---|
+| Sign in, Register | `POST /api/login`, `POST /api/register` |
+| Home | `GET /api/home` (categories, new arrivals, top rated, promotions) |
+| Search | `GET /api/search/suggest` while typing, then `GET /api/products?q=` |
+| Category / product list | `GET /api/categories`, `GET /api/products` with `category`, `sort`, `min_price`, `max_price`, `page` |
+| Product detail | `GET /api/products/{id}` (photo, price, stars, reviews, related, wishlist state), `POST /api/products/{id}/reviews`, `POST /api/cart/add`, `POST` or `DELETE` on `/api/wishlist` |
+| Wishlist | `GET /api/wishlist` |
+| Cart | `GET /api/cart`, `POST /api/cart/update`, `POST /api/cart/remove`, `POST /api/cart/promo`, `POST /api/cart/promo/remove` |
+| Checkout | `GET /api/cart` (totals, default name and address), `GET /api/addresses`, `POST /api/checkout` (with `address_id`) |
+| Order placed, Order details | `GET /api/orders/{id}` |
+| My orders | `GET /api/orders`, `POST /api/orders/{id}/cancel`, `POST /api/orders/{id}/reorder` |
+| Account | `GET /api/me`, `PUT /api/me`, `POST /api/me/password`, `POST /api/logout` |
+| Address book | `GET`, `POST`, `PUT`, `DELETE /api/addresses`, `POST /api/addresses/{id}/default` |
+| Admin (optional) | `GET /api/admin/users`, `GET /api/admin/products`, `POST /api/admin/products` |
+
+Behaviour every screen should handle: a **401** means the session ended, so go to the sign-in screen; show the `error` text from a **400**; a **404** on an id means it was removed, for example by a server restart.
+
+## 3. Account
 
 ### POST `/api/register`
 Creates an account and logs in. Passwords need 8 or more characters.
@@ -92,6 +112,19 @@ No body. **200:** `{"ok": true}`. The token stops working immediately.
 }
 ```
 
+### PUT `/api/me` 🔒
+Edits the user's own details. Email can't be changed.
+```json
+{ "first_name": "Alicia", "last_name": "Anderson", "phone": "555-9999", "address": "99 New Rd" }
+```
+`phone` and `address` are optional. **200:** `{"user": {...}}` in the same shape as `GET /api/me`. **400:** `First and last name are required.`
+
+### POST `/api/me/password` 🔒
+```json
+{ "current_password": "Customer123!", "new_password": "NewPass456" }
+```
+**200:** `{"ok": true}`. **400:** `Current password is incorrect.` or `New password must be at least 8 characters.` (a wrong current password returns 400, not 401, so the app doesn't treat it as a signed-out session). The token stays valid.
+
 ### GET `/api/profile` 🔒
 The profile together with the order history. **200:**
 ```json
@@ -107,7 +140,25 @@ The profile together with the order history. **200:**
 ```
 Optional query `?id=<userId>` (see the flaws section). **404:** `User not found`.
 
-## 3. Catalog
+## 4. Catalog
+
+### GET `/api/home`
+Everything for a home screen in one request. **200:**
+```json
+{
+  "categories": [ { "id": 1, "name": "Apparel" } ],
+  "new_arrivals": [ { "id": 12, "name": "The Pragmatic Cook", "price": 18.75, "image_url": "...", "rating_avg": 0, "review_count": 0, "category_id": 4, "category": "Books", "description": "..." } ],
+  "top_rated": [ { "id": 4, "name": "Wireless Earbuds", "rating_avg": 5, "review_count": 1, "...": "same product shape" } ],
+  "promotions": [
+    { "code": "SAVE10", "kind": "percent", "value": 10, "text": "10% off" },
+    { "code": "WELCOME5", "kind": "fixed", "value": 5, "text": "$5 off" }
+  ]
+}
+```
+`new_arrivals` (4 newest) and `top_rated` (up to 4, only products with reviews) use the same product shape as `GET /api/products`. Show `promotions` as a banner; the user types the `code` at the cart.
+
+### GET `/api/search/suggest`
+Autocomplete for the search box: `GET /api/search/suggest?q=ke`. **200:** `{"suggestions": [{"id": 6, "name": "Mechanical Keyboard"}]}` (at most 8, matched anywhere in the name; an empty `q` gives an empty list). Tapping a suggestion can open `GET /api/products/{id}` directly.
 
 ### GET `/api/categories`
 **200:**
@@ -118,10 +169,24 @@ Optional query `?id=<userId>` (see the flaws section). **404:** `User not found`
 ```
 
 ### GET `/api/products`
-Query parameters, both optional: `q` (search text) and `category` (a category id). **200:**
+All query parameters are optional:
+
+| Parameter | Meaning |
+|---|---|
+| `q` | Search text (matches name and description) |
+| `category` | A category id |
+| `sort` | `newest`, `price_asc`, `price_desc`, `name` or `rating`. Default is by id. An unknown value gives **400** `Unknown sort. Use one of: ...` |
+| `min_price`, `max_price` | Price range, inclusive |
+| `page`, `per_page` | Paging. `per_page` defaults to 50 and is at most 100. A `page` beyond the last one returns the last page. |
+
+**200:**
 ```json
 {
   "query": "",
+  "total": 12,
+  "page": 1,
+  "per_page": 50,
+  "pages": 1,
   "products": [
     {
       "id": 11,
@@ -139,7 +204,9 @@ Query parameters, both optional: `q` (search text) and `category` (a category id
 ```
 `rating_avg` (0 to 5, one decimal) and `review_count` are what the website shows as stars on each product. Both are `0` for a product with no reviews.
 
-Example: `GET /api/products?q=coffee&category=3`. An empty result is `{"query": "...", "products": []}`.
+`total` is the number of products that match before paging; `pages` is how many pages there are at this `per_page`. For infinite scrolling, keep requesting the next `page` until `page` equals `pages`.
+
+Example: `GET /api/products?category=2&sort=price_asc&min_price=30&page=1&per_page=20`. An empty result has `"total": 0` and `"products": []`.
 
 ### GET `/api/products/{id}`
 **200:**
@@ -155,10 +222,12 @@ Example: `GET /api/products?q=coffee&category=3`. An empty result is `{"query": 
   "reviews": [
     { "id": 2, "rating": 4, "body": "Lovely to type on, a little loud for the office.",
       "created_at": "2026-12-22 12:28:07", "first_name": "Bob", "last_name": "Brown" }
-  ]
+  ],
+  "related": [ { "id": 4, "name": "Wireless Earbuds", "...": "same product shape as the list" } ],
+  "in_wishlist": false
 }
 ```
-**404:** `Product not found`. Reviews are newest first.
+**404:** `Product not found`. Reviews are newest first. `related` has up to 4 other products from the same category. `in_wishlist` is only present when the request carries a token: it says whether this product is on the user's wishlist (use it for the heart icon).
 
 `image_url` is a picture hosted on another website (not on this server); the URLs are set in `lib/images.js`. Products added later (id 13 and up) get a placeholder photo. The app loads it directly, for example with Coil or Glide. Every product gets one, but declare the field as nullable in the app anyway, in case an older server version doesn't send it.
 
@@ -168,7 +237,7 @@ Example: `GET /api/products?q=coffee&category=3`. An empty result is `{"query": 
 ```
 `rating` is 1 to 5 (default 5). `body` is required and is cut to 2000 characters. **201:** `{"reviews": [ ... ]}`, the updated list, newest first. **400:** `Review text is required.` **404:** `Product not found`.
 
-## 4. Cart and checkout
+## 5. Cart and checkout
 
 The cart lives on the server, per user. Every cart endpoint returns the **cart** object:
 ```json
@@ -228,20 +297,22 @@ Places a mock order. No payment is taken.
   "shipping_address": "12 Maple Street, Springfield"
 }
 ```
-Send `items` and `discount` exactly as the last cart response had them: copy `product_id`, `price` and `quantity` from each cart item, and `discount` from the cart. The server uses these values as given (see the flaws section). **201:**
+Send `items` and `discount` exactly as the last cart response had them: copy `product_id`, `price` and `quantity` from each cart item, and `discount` from the cart. The server uses these values as given (see the flaws section).
+
+**Shipping to a saved address:** instead of `shipping_name` and `shipping_address` you can send `"address_id": 1`, the id of one of the user's saved addresses (section 7). The server fills in the name and a one-line address, for example `12 Maple Street, Springfield 62701, USA`. An id that isn't the user's own is ignored, and you then get the 400 below. **201:**
 ```json
 { "order_id": 3, "total": 116.1 }
 ```
 **400:** `Your cart is empty or the shipping details are missing.` After a successful order the cart is emptied.
 
-## 5. Orders
+## 6. Orders
 
 ### GET `/api/orders` 🔒
 Your orders, newest first. **200:**
 ```json
 { "orders": [ { "id": 3, "total": 116.1, "status": "Pending", "created_at": "2026-12-22 12:28:09" } ] }
 ```
-`status` is `Pending` or `Shipped`.
+`status` is `Pending`, `Shipped` or `Cancelled`.
 
 ### GET `/api/orders/{id}` 🔒
 **200:**
@@ -262,7 +333,52 @@ Your orders, newest first. **200:**
 ```
 `promo_code` is `null` when no code was used. **404:** `Order not found`.
 
-## 6. Admin
+### POST `/api/orders/{id}/cancel` 🔒
+Cancels one of the user's own orders. No body. Only `Pending` orders can be cancelled. **200:** `{"order": {...}}`, the order as in `GET /api/orders/{id}`, now with `"status": "Cancelled"`. **400:** `Only pending orders can be cancelled.` (also for an order that is already `Cancelled` or `Shipped`). **404:** `Order not found`, which is also returned for an order that belongs to someone else.
+
+### POST `/api/orders/{id}/reorder` 🔒
+Puts the items of one of the user's past orders back into the cart, at today's prices. No body. **200:** the cart, plus `added` (items put in the cart) and `skipped` (items whose product no longer exists):
+```json
+{ "items": [ { "product_id": 6, "quantity": 1, "name": "Mechanical Keyboard", "price": 129 } ],
+  "subtotal": 129, "promo": null, "discount": 0, "total": 129,
+  "shipping_name": "Alice Anderson", "shipping_address": "12 Maple Street, Springfield",
+  "added": 1, "skipped": 0 }
+```
+**404:** `Order not found`.
+
+## 7. Address book 🔒
+
+Each user can keep several shipping addresses; one is the default. An address:
+```json
+{ "id": 1, "label": "Home", "name": "Alice Anderson", "phone": "555-0101",
+  "address": "12 Maple Street", "city": "Springfield", "postal_code": "62701",
+  "country": "USA", "is_default": true }
+```
+
+| Method | Route | Body | Response |
+|---|---|---|---|
+| GET | `/api/addresses` | none | `{"addresses": [...]}`, default first |
+| POST | `/api/addresses` | `{label, name, address, city, postal_code, country, phone, is_default}` | **201** `{"address": {...}, "addresses": [...]}` |
+| PUT | `/api/addresses/{id}` | same fields as POST | `{"address": {...}, "addresses": [...]}` |
+| DELETE | `/api/addresses/{id}` | none | `{"addresses": [...]}` |
+| POST | `/api/addresses/{id}/default` | none | `{"addresses": [...]}` |
+
+- `name` and `address` are required; the other fields are optional text. **400:** `Name and address are required.`
+- The first address a user adds becomes the default automatically. Send `"is_default": true` to make another one the default. Deleting the default makes the newest remaining address the default.
+- **404:** `Address not found`, also for an address that belongs to someone else.
+- Every response that changes the book returns the whole updated list, so the app can simply replace its copy.
+
+## 8. Wishlist 🔒
+
+| Method | Route | Body | Response |
+|---|---|---|---|
+| GET | `/api/wishlist` | none | `{"items": [...]}`, most recently added first |
+| POST | `/api/wishlist` | `{"product_id": 6}` | **201** `{"items": [...]}` |
+| DELETE | `/api/wishlist/{product_id}` | none | `{"items": [...]}` |
+
+Each item has the same shape as a product in `GET /api/products`, including `image_url`, `rating_avg` and `review_count`. Adding a product twice is harmless. **404:** `Product not found`. Removing a product that isn't on the list is also harmless.
+
+## 9. Admin
 
 These endpoints need the header `X-User-Role: admin` (and the lab key). **403:** `Admins only` without it.
 
@@ -278,14 +394,14 @@ The create request:
 ```
 **400:** `Name, description, a valid price and a category are required.`
 
-## 7. Other
+## 10. Other
 
 | Method | Route | Response |
 |---|---|---|
 | GET | `/api` | A JSON list of all endpoints |
 | GET | `/healthz` | `ok` (plain text, no headers needed) |
 
-## 8. Reference data (seeded)
+## 11. Reference data (seeded)
 
 **Accounts:** `alice@example.com` and `bob@example.com`, password `Customer123!`. The admin is `admin@gsscart.local`; its password is in `lab-credentials.txt`.
 
@@ -298,9 +414,11 @@ The create request:
 | Home & Kitchen | 3 | 8 Pour-Over Coffee Set 34.95, 9 Cast Iron Skillet 10" 29.99, 10 Bamboo Cutting Board 22.00 |
 | Books | 4 | 11 Web Security Fundamentals 42.00, 12 The Pragmatic Cook 18.75 |
 
+**Addresses:** alice has one default address (id 1: 12 Maple Street, Springfield 62701, USA); bob has one (id 2: 34 Oak Avenue, Riverton 82501, USA). Wishlists start empty.
+
 The data is rebuilt on every server restart, so anything created through the API (accounts, reviews, orders, admin products) is gone afterwards. The first product added through the admin API gets id 13.
 
-## 9. Kotlin: models and Retrofit interface
+## 12. Kotlin: models and Retrofit interface
 
 ```kotlin
 // ---- Models ----
@@ -332,8 +450,27 @@ data class OrderDetail(val id: Int, val user_id: Int, val subtotal: Double, val 
                        val items: List<CartItem>)
 
 // ---- Responses ----
-data class ProductsResponse(val query: String, val products: List<Product>)
-data class ProductDetailResponse(val product: Product, val reviews: List<Review>)
+data class ProductsResponse(val query: String, val products: List<Product>,
+                            val total: Int, val page: Int, val per_page: Int, val pages: Int)
+data class ProductDetailResponse(val product: Product, val reviews: List<Review>,
+                                 val related: List<Product> = emptyList(),
+                                 val in_wishlist: Boolean? = null)
+data class Promotion(val code: String, val kind: String, val value: Double, val text: String)
+data class HomeResponse(val categories: List<Category>, val new_arrivals: List<Product>,
+                        val top_rated: List<Product>, val promotions: List<Promotion>)
+data class Suggestion(val id: Int, val name: String)
+data class SuggestResponse(val suggestions: List<Suggestion>)
+data class Address(val id: Int, val label: String, val name: String, val phone: String,
+                   val address: String, val city: String, val postal_code: String,
+                   val country: String, val is_default: Boolean)
+data class AddressesResponse(val addresses: List<Address>)
+data class AddressResponse(val address: Address, val addresses: List<Address>)
+data class WishlistResponse(val items: List<Product>)
+// reorder returns the cart plus these two counters
+data class ReorderResponse(val items: List<CartItem>, val subtotal: Double, val promo: Promo?,
+                           val discount: Double, val total: Double,
+                           val shipping_name: String, val shipping_address: String,
+                           val added: Int, val skipped: Int)
 data class CategoriesResponse(val categories: List<Category>)
 data class ReviewsResponse(val reviews: List<Review>)
 data class ProfileResponse(val profile: User, val orders: List<OrderSummary>)
@@ -358,8 +495,21 @@ data class ReviewRequest(val rating: Int, val body: String)
 data class CheckoutItem(@SerializedName("product_id") val productId: Int, val price: Double, val quantity: Int)
 data class CheckoutRequest(
     val items: List<CheckoutItem>, val discount: Double,
-    @SerializedName("shipping_name") val shippingName: String,
-    @SerializedName("shipping_address") val shippingAddress: String)
+    @SerializedName("shipping_name") val shippingName: String? = null,
+    @SerializedName("shipping_address") val shippingAddress: String? = null,
+    @SerializedName("address_id") val addressId: Int? = null)   // send this instead of name/address
+data class UpdateProfileRequest(
+    @SerializedName("first_name") val firstName: String,
+    @SerializedName("last_name") val lastName: String,
+    val phone: String? = null, val address: String? = null)
+data class ChangePasswordRequest(
+    @SerializedName("current_password") val currentPassword: String,
+    @SerializedName("new_password") val newPassword: String)
+data class AddressRequest(
+    val label: String = "Home", val name: String, val address: String,
+    val city: String = "", @SerializedName("postal_code") val postalCode: String = "",
+    val country: String = "", val phone: String = "",
+    @SerializedName("is_default") val isDefault: Boolean = false)
 
 // ---- Retrofit ----
 interface GssCartApi {
@@ -367,11 +517,18 @@ interface GssCartApi {
     @POST("api/login") suspend fun login(@Body b: LoginRequest): Response<AuthResponse>
     @POST("api/logout") suspend fun logout(): Response<OkResponse>
     @GET("api/me") suspend fun me(): Response<MeResponse>
+    @PUT("api/me") suspend fun updateMe(@Body b: UpdateProfileRequest): Response<MeResponse>
+    @POST("api/me/password") suspend fun changePassword(@Body b: ChangePasswordRequest): Response<OkResponse>
     @GET("api/profile") suspend fun profile(): Response<ProfileResponse>
 
     @GET("api/categories") suspend fun categories(): Response<CategoriesResponse>
+    @GET("api/home") suspend fun home(): Response<HomeResponse>
+    @GET("api/search/suggest") suspend fun suggest(@Query("q") q: String): Response<SuggestResponse>
     @GET("api/products") suspend fun products(
-        @Query("q") q: String? = null, @Query("category") category: Int? = null
+        @Query("q") q: String? = null, @Query("category") category: Int? = null,
+        @Query("sort") sort: String? = null,
+        @Query("min_price") minPrice: Double? = null, @Query("max_price") maxPrice: Double? = null,
+        @Query("page") page: Int? = null, @Query("per_page") perPage: Int? = null
     ): Response<ProductsResponse>
     @GET("api/products/{id}") suspend fun product(@Path("id") id: Int): Response<ProductDetailResponse>
     @POST("api/products/{id}/reviews") suspend fun addReview(
@@ -387,6 +544,20 @@ interface GssCartApi {
 
     @GET("api/orders") suspend fun orders(): Response<OrdersResponse>
     @GET("api/orders/{id}") suspend fun order(@Path("id") id: Int): Response<OrderResponse>
+    @POST("api/orders/{id}/cancel") suspend fun cancelOrder(@Path("id") id: Int): Response<OrderResponse>
+    @POST("api/orders/{id}/reorder") suspend fun reorder(@Path("id") id: Int): Response<ReorderResponse>
+
+    @GET("api/addresses") suspend fun addresses(): Response<AddressesResponse>
+    @POST("api/addresses") suspend fun addAddress(@Body b: AddressRequest): Response<AddressResponse>
+    @PUT("api/addresses/{id}") suspend fun updateAddress(
+        @Path("id") id: Int, @Body b: AddressRequest): Response<AddressResponse>
+    @DELETE("api/addresses/{id}") suspend fun deleteAddress(@Path("id") id: Int): Response<AddressesResponse>
+    @POST("api/addresses/{id}/default") suspend fun defaultAddress(@Path("id") id: Int): Response<AddressesResponse>
+
+    @GET("api/wishlist") suspend fun wishlist(): Response<WishlistResponse>
+    @POST("api/wishlist") suspend fun addWish(@Body b: ProductIdRequest): Response<WishlistResponse>
+    @DELETE("api/wishlist/{product_id}") suspend fun removeWish(
+        @Path("product_id") id: Int): Response<WishlistResponse>
 }
 
 // ---- OkHttp: adds the lab key and the token to every request ----
@@ -408,7 +579,7 @@ val api = Retrofit.Builder()
     .create(GssCartApi::class.java)
 ```
 
-## 10. curl examples
+## 13. curl examples
 
 ```sh
 H='X-Lab-Key: <lab password>'
@@ -428,7 +599,7 @@ curl -s $BASE/api/cart/add -H "$H" -H "Authorization: Bearer $TOKEN" \
 curl -s $BASE/api/cart -H "$H" -H "Authorization: Bearer $TOKEN"
 ```
 
-## 11. Deliberate flaws that affect the API
+## 14. Deliberate flaws that affect the API
 
 These are the training exercises. The app and the website share the same server code, so each one works from both.
 
@@ -441,3 +612,5 @@ These are the training exercises. The app and the website share the same server 
 | Broken access control | `/api/admin/*` | The `X-User-Role: admin` header is enough. No admin login is checked. |
 | Price manipulation | `POST /api/checkout` | Change `price` or `discount` in the body. The server uses the values the app sends. |
 | Stored XSS | `POST /api/products/{id}/reviews` | Review text is stored and returned unchanged. It runs script if the app shows it as HTML, for example in a WebView. A plain text view shows it as text and is safe. |
+
+**Not affected by the flaws:** everything added for the full shop (`/api/home`, suggestions, sorting and paging, `PUT /api/me`, password change, address book, wishlist, cancel and reorder, `address_id` at checkout) is written securely: it always acts on the signed-in user and returns 404 for other users' records.

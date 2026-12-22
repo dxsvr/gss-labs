@@ -1,7 +1,7 @@
 <% var r = ratings[p.id]; %>
 <div class="thumbnail">
   <% if (p.id > 10) { %><span class="badge-new">New</span><% } %>
-  <a class="image" href="/product/<%= p.id %>"><%- productArt(p) %></a>
+  <a class="image" href="/product/<%= p.id %>"><%- productImg(p) %></a>
   <div class="body">
     <a class="prdocutname" href="/product/<%= p.id %>"><%= p.name %></a>
     <div class="cat"><%= p.category %></div>

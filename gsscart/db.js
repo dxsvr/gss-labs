@@ -73,6 +73,24 @@ CREATE TABLE IF NOT EXISTS api_tokens (
   user_id    INTEGER NOT NULL REFERENCES users(id),
   expires_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS wishlist (
+  user_id    INTEGER NOT NULL REFERENCES users(id),
+  product_id INTEGER NOT NULL REFERENCES products(id),
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (user_id, product_id)
+);
+CREATE TABLE IF NOT EXISTS addresses (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id     INTEGER NOT NULL REFERENCES users(id),
+  label       TEXT NOT NULL DEFAULT '',
+  name        TEXT NOT NULL,
+  phone       TEXT NOT NULL DEFAULT '',
+  address     TEXT NOT NULL,
+  city        TEXT NOT NULL DEFAULT '',
+  postal_code TEXT NOT NULL DEFAULT '',
+  country     TEXT NOT NULL DEFAULT '',
+  is_default  INTEGER NOT NULL DEFAULT 0
+);
 CREATE TABLE IF NOT EXISTS orders (
   id               INTEGER PRIMARY KEY AUTOINCREMENT,
   user_id          INTEGER NOT NULL REFERENCES users(id),
@@ -166,6 +184,14 @@ function seed(db, adminPassword, customerPassword) {
   );
   insertReview.run(4, alice, 5, 'Great sound for the price. Battery lasts all day.');
   insertReview.run(6, bob, 4, 'Lovely to type on, a little loud for the office.');
+
+  // One saved address each, so the address book and checkout have something to show.
+  const insertAddress = db.prepare(
+    `INSERT INTO addresses (user_id, label, name, phone, address, city, postal_code, country, is_default)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)`
+  );
+  insertAddress.run(alice, 'Home', 'Alice Anderson', '555-0101', '12 Maple Street', 'Springfield', '62701', 'USA');
+  insertAddress.run(bob, 'Home', 'Bob Brown', '555-0102', '34 Oak Avenue', 'Riverton', '82501', 'USA');
 }
 
 function openDatabase() {

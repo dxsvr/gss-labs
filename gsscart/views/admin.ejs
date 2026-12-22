@@ -53,7 +53,7 @@
     <tbody>
       <% products.forEach(function (p) { %>
         <tr>
-          <td class="thumb-cell"><%- productArt(p) %></td>
+          <td class="thumb-cell"><%- productImg(p) %></td>
           <td><a href="/product/<%= p.id %>"><%= p.name %></a></td>
           <td><%= p.category %></td>
           <td class="num">$<%= p.price.toFixed(2) %></td>

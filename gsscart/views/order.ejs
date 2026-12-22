@@ -28,7 +28,7 @@
   <tbody>
     <% items.forEach(function (i) { %>
       <tr>
-        <td class="thumb-cell"><%- productArt({ id: i.product_id, category: i.category, name: i.name }) %></td>
+        <td class="thumb-cell"><%- productImg({ id: i.product_id, category: i.category, name: i.name, image_url: i.image_url }) %></td>
         <td><%= i.name %></td>
         <td class="num">$<%= i.price.toFixed(2) %></td>
         <td class="num"><%= i.quantity %></td>
