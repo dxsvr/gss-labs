@@ -1,6 +1,6 @@
 # GSSCart: intentionally vulnerable e-commerce lab
 
-GSSCart is a small online shop (Node.js, Express, SQLite, EJS) with **deliberate security flaws** for training. Its layout follows the AbanteCart lab in `../abantecart`: a catalog with categories, search, product reviews, a cart with promo codes, a mock checkout, customer accounts and an admin panel.
+GSSCart is a small online shop (Node.js, Express, SQLite, EJS) with **deliberate security flaws** for training. It has a catalog with categories, search, product reviews, a cart with promo codes, a mock checkout, customer accounts and an admin panel.
 
 > **Warning:** the flaws are real and exploitable. Use dummy data only. Never reuse these patterns in real code.
 
@@ -132,12 +132,12 @@ docker run --rm -p 127.0.0.1:3000:3000 -e TLS_CERT= -e TLS_KEY= -e PORT=3000 -e 
 
 ## Deploy on a cloud server (internet-facing)
 
-Like `../abantecart`, this setup uses certbot standalone and gets the certificate for the server's `$HOSTNAME`. If `$HOSTNAME` is empty, it uses `hostname -f`. The hostname must be the server's public DNS name, that name must resolve to the server, and ports 80 and 443 must be open.
+This setup uses certbot standalone and gets the certificate for the server's `$HOSTNAME`. If `$HOSTNAME` is empty, it uses `hostname -f`. The hostname must be the server's public DNS name, that name must resolve to the server, and ports 80 and 443 must be open.
 
 **First time only.** This gets the certificate, generates the credentials and starts the app:
 
 ```sh
-git clone https://github.com/ameseguer/gss-labs
+git clone https://github.com/dxsvr/gss-labs.git
 cd gss-labs/gsscart
 sudo sh ./install.sh       # prints the lab credentials
 ```
@@ -161,7 +161,7 @@ sudo sh ./update.sh        # git pull + rebuild + restart; no certbot, same cred
 
 The database is re-seeded on every restart, including after an update. Anything created during a session (orders, reviews, accounts) is gone afterwards.
 
-It cannot run on the same server as the AbanteCart lab, because both use ports 80 and 443.
+It cannot share a server with another site that uses ports 80 and 443.
 
 ### How the deployment is protected
 

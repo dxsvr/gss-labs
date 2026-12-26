@@ -4,7 +4,7 @@
 #
 #   sudo sh ./install.sh
 #
-# Like ../abantecart, the certificate is issued for $HOSTNAME, so the server's
+# The certificate is issued for $HOSTNAME, so the server's
 # hostname must be its public DNS name. Under `sudo sh`, $HOSTNAME is often
 # empty, so it falls back to `hostname -f`.
 #
